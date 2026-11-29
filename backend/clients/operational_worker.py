@@ -1,6 +1,7 @@
 """Resumable projection of explicitly published operational person imports."""
 import logging
 import threading
+from django.conf import settings
 from uuid import UUID
 from django.db import close_old_connections, connection, transaction
 from django.utils import timezone
@@ -66,6 +67,9 @@ def process(remote, batch_id):
         if page['next_offset'] is not None and (not page['rows'] or page['next_offset'] != page['offset'] + len(page['rows'])):
             raise ValueError('Invalid page cursor')
         with transaction.atomic():
+            if getattr(settings, 'AICED_LOCAL_IMPORT_SYNC', False):
+                from core.import_gate import admit
+                admit(lock=True)
             job = OperationalImportJob.objects.select_for_update().get(batch_id=batch_id)
             if job.status == 'complete':
                 return
@@ -88,7 +92,11 @@ def run_once():
         if not cursor.fetchone()[0]:
             return
     try:
-        remote = peer()
+        if getattr(settings, 'AICED_LOCAL_IMPORT_SYNC', False):
+            from .local_import_source import LocalImportSource
+            remote = LocalImportSource()
+        else:
+            remote = peer()
         discover(remote)
         for batch_id in OperationalImportJob.objects.exclude(status='complete').order_by('updated_at', 'batch_id').values_list('batch_id', flat=True)[:100]:
             try:

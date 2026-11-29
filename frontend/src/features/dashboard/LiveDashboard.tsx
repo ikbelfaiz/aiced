@@ -1,4 +1,4 @@
-import {useQuery} from '@tanstack/react-query';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight} from 'lucide-react';
 import {CartesianGrid,Cell,Line,LineChart,Pie,PieChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
@@ -19,6 +19,7 @@ const labels:Record<string,string>={call:'Appels',email:'Emails',meeting:'Rendez
 const dateLabel=(value:string)=>new Date(`${value}T12:00:00Z`).toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'});
 
 export function LiveDashboard(){
+  const cache=useQueryClient();
   const auth=useAuth(); const session=auth.identity?.session.id;
   const canClients=auth.can('clients.view');
   const canPipeline=canClients&&auth.can('opportunities.view');
@@ -40,7 +41,7 @@ export function LiveDashboard(){
   const maxBar=Math.max(1,...bars.map(row=>row.value));
   const activityPeriod=report.data?`${dateLabel(report.data.date_from)} – ${dateLabel(report.data.date_to)}`:'30 derniers jours';
   const kindEntries=activities?Object.entries(activities.by_kind).map(([key,value])=>({name:labels[key]??key,value})):[];
-  const refresh=()=>{if(canClients){void clients.refetch();void report.refetch();}if(canPipeline){void pipeline.refetch();void campaigns.refetch();}};
+  const refresh=()=>{if(canClients){void clients.refetch();void report.refetch();}if(canPipeline){void pipeline.refetch();void campaigns.refetch();}for(const key of ['dashboard-import-context','dashboard-published-batches','dashboard-published-rows'])void cache.invalidateQueries({queryKey:[key]});};
   return <>
     <div className="page-heading"><div><p className="page-eyebrow">AICED · PILOTAGE</p><h1>Tableau de bord</h1><p className="page-subtitle">Voici l’essentiel de votre activité dans votre périmètre autorisé.</p></div><div className="heading-actions"><button type="button" className="button" onClick={refresh}>Actualiser</button><Link className="button" to="/activite-commerciale">Voir l’activité</Link></div></div>
     <section className="primary-metrics" aria-label="Indicateurs principaux">

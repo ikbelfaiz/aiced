@@ -9,7 +9,7 @@ from identity.policies import organization_ids
 from identity.models import Membership
 from .policies import client_queryset
 from .quality import summary
-from .reporting import ActivityReport, ActivityReportFilters, CommercialActivityView, calculate
+from .reporting import ActivityReport, ActivityReportFilters, CommercialActivityView, calculate, zone
 from .models import Interaction
 
 

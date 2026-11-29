@@ -15,6 +15,7 @@ except (ZoneInfoNotFoundError,ValueError) as exc:
     raise ImproperlyConfigured('AICED_AGENDA_TIME_ZONE and AICED_REPORT_TIME_ZONE must be valid IANA timezones.') from exc
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+AICED_LOCAL_IMPORT_SYNC = os.environ.get('AICED_LOCAL_IMPORT_SYNC', '0') == '1'
 
 
 def positive_int_env(name, default):

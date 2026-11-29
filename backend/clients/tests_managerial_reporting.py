@@ -18,6 +18,18 @@ class ManagerialReportingTests(TransactionTestCase):
     def get(self,query='date_from=2024-06-19&date_to=2024-06-19'):
         return self.client.get('/api/clients/managerial-report/?'+query)
 
+    def test_manager_with_interaction_access_can_load_team_dashboard(self):
+        RoleAssignment.objects.create(membership=self.manager_m,
+            role=fixtures.role('SYNTHETIC team activity', ['interactions.view']), scope='organization')
+        Interaction.objects.create(party=self.own, author=self.reader, kind='call',
+            occurred_at=datetime(2024, 6, 19, 12, tzinfo=timezone.utc), subject='Synthetic call')
+        self.login_as(self.manager)
+        response = self.get()
+        self.assertEqual(response.status_code, 200)
+        team = {row['username']: row for row in response.json()['portfolio']['team']}
+        self.assertEqual(team[self.reader.username]['interactions'], 1)
+        self.assertEqual(response.json()['portfolio']['quality']['total'], 2)
+
     def test_assigned_and_organization_scope_before_portfolio_and_quality(self):
         self.login_as(self.reader)
         data=self.get().json()

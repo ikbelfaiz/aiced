@@ -42,3 +42,35 @@ tentative de connexion fictive renvoie 500. La configuration gratuite utilisait
 une commande pré-déploiement non supportée. La présence effective de `DATABASE_URL`
 et l'état de la base distante restent à vérifier dans Render ; aucune donnée
 réelle ni aucun compte n'a été créé par le diagnostic distant.
+
+## Synchronisation des clients sur Render (29 novembre 2026)
+
+Le Dockerfile racine active `AICED_LOCAL_IMPORT_SYNC=1` et charge
+`gunicorn_render.py`. Après le chargement de Django, chaque processus Gunicorn
+lance le worker existant ; un verrou PostgreSQL autorise un seul traitement à la
+fois. Ce mode lit les publications dans la même base, sans dépendre du consumer
+IAM de Compose. Il refuse les configurations IAM distantes ou à schémas séparés.
+
+Les lots opérationnels publiés (personnes physiques, morales et comptes, v1)
+sont repris automatiquement, y compris les lots déjà publiés avant déploiement.
+Le staging seul ne crée aucun client : validation, revue indépendante et
+publication restent obligatoires. Les règles de correspondance approuvées,
+le périmètre organisationnel, le gel des imports et l'audit restent appliqués.
+Les lots synthétiques gardent leur chemin distinct. Une reprise ne duplique pas
+les clients. Le frontend invalide les listes et compteurs à la fin du traitement.
+
+Pour déployer : sélectionner le dernier commit de `main`, utiliser le Dockerfile
+racine et laisser **Docker Command** vide. Vérifier dans les logs le message
+`Published-import synchronization started (single database).` Si la variable
+`AICED_LOCAL_IMPORT_SYNC` a été définie explicitement dans Render, elle doit valoir
+`1`. Quand une instance gratuite est endormie, le worker ne traite rien ; il
+reprend au réveil du service.
+
+Validation locale : 33 tests backend réussis (imports Render, worker distant,
+règles de correspondance, reporting et isolation), construction Docker avec
+compilation TypeScript/Vite, puis dépôt et publication synthétiques contre une
+base PostgreSQL isolée. Le worker lancé par Gunicorn a créé le client sans appel
+manuel de synchronisation ; compteur et fiche client vérifiés via l'API.
+Le déploiement Render distant reste à vérifier après mise en ligne. Ce correctif
+ne rend pas disponibles les services commerciaux séparés (opportunités, etc.)
+ni les KPI dont la définition métier reste à approuver.

@@ -153,6 +153,12 @@ function ImportWorkspace({
     refetchInterval: query => query.state.data?.status === 'complete' ? false : 3000,
     retry: false,
   });
+  useEffect(() => {
+    if (job.data?.status !== 'complete') return;
+    for (const key of ['clients', 'clients-count', 'dashboard-clients', 'dashboard-managerial', 'managerial-report', 'dashboard-published-batches']) {
+      void cache.invalidateQueries({ queryKey: [key] });
+    }
+  }, [cache, selected?.id, job.data?.status]);
   const publicationBlocks = selected?.status === 'staged' ? [
     ...(selected.data_scope === 'legacy' && !preview.data?.legacy_rule_unique ? ['Aucune règle historique approuvée unique : redéposez le fichier en choisissant explicitement son usage pour le revalider.'] : []),
     ...(!org.approve ? ['Votre habilitation ne permet pas la publication. Un réviseur autorisé doit intervenir.'] : []),
@@ -162,7 +168,7 @@ function ImportWorkspace({
   ] : [];
   const refresh = async () => {
     await Promise.all(
-      ["import-batches", "import-preview", "import-policies"].map((key) =>
+      ["import-batches", "import-preview", "import-policies", "dashboard-published-batches", "dashboard-published-rows"].map((key) =>
         cache.invalidateQueries({ queryKey: [key] }),
       ),
     );

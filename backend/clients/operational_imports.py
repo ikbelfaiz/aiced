@@ -5,6 +5,7 @@ rows are published snapshots from the specified organization and batch. This
 module does not fetch data or expose an endpoint.
 """
 from django.db import transaction
+from django.conf import settings
 from rest_framework.exceptions import ValidationError
 
 from audit.services import record
@@ -25,17 +26,28 @@ from internal_api.client import request_credentials, ServiceUnavailable
 class OperationalJobStatusView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def get(self, request, batch_id):
         from .models import OperationalImportJob
         from .source_mapping import peer
         organization_id = serializers.UUIDField().run_validation(request.query_params.get('organization_id'))
         require(request.user, 'clients.view', organization_id, full_scope=True)
         require(request.user, 'clients.view_financial', organization_id, full_scope=True)
-        decision = peer().post('/internal/v1/operational-person/status-access', {
-            'credentials': request_credentials(request), 'actor_id': str(request.user.pk),
-            'organization_id': str(organization_id), 'batch_id': str(batch_id)})
-        if decision != {'actor_id': str(request.user.pk), 'organization_id': str(organization_id), 'batch_id': str(batch_id)}:
-            raise ServiceUnavailable()
+        if getattr(settings, 'AICED_LOCAL_IMPORT_SYNC', False):
+            from django.shortcuts import get_object_or_404
+            from .local_import_source import check_configuration
+            from ingestion.operational_reader import published_people
+            from ingestion.runtime import authorize
+            check_configuration()
+            authorize(request.user, organization_id, lock=True, request=request)
+            require(request.user, 'clients.view', organization_id, full_scope=True)
+            get_object_or_404(published_people(), pk=batch_id, organization_id=organization_id)
+        else:
+            decision = peer().post('/internal/v1/operational-person/status-access', {
+                'credentials': request_credentials(request), 'actor_id': str(request.user.pk),
+                'organization_id': str(organization_id), 'batch_id': str(batch_id)})
+            if decision != {'actor_id': str(request.user.pk), 'organization_id': str(organization_id), 'batch_id': str(batch_id)}:
+                raise ServiceUnavailable()
         job = OperationalImportJob.objects.filter(batch_id=batch_id, organization_id=organization_id).first()
         return Response({'status': job.status if job else 'pending', 'processed': job.processed if job else 0, 'last_error': job.last_error if job else ''})
 

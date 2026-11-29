@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button, StatePanel } from '../../components/ui';
 import { importApi, type ImportOrganization } from '../../lib/workspace-api';
@@ -37,7 +38,8 @@ function PublishedWorkspace({ organizations, session }: { organizations: ImportO
   const accepted = detail?.results.filter(row => row.errors.length === 0) ?? [];
   return <section className="card workspace-card" aria-label="Données importées publiées">
     <h2>Données importées publiées</h2>
-    <p>Source Excel en lecture seule, après revue indépendante. Les lignes rejetées sont exclues. Les personnes et sociétés synthétiques peuvent être liées à des clients de test.</p>
+    <p>Les fichiers déposés restent en attente de revue dans la gestion des données. Seuls les lots publiés sont affichés ici, en lecture seule. Les lignes rejetées sont exclues. Les lots opérationnels pris en charge alimentent les fiches clients après synchronisation. Les autres indicateurs dépendent de leurs propres données et règles de calcul.</p>
+    <Link className="button" to="/gestion-donnees">Déposer ou examiner un fichier</Link>
     <label className="organization-select">Organisation
       <select value={organization.id} onChange={event => { setOrganizationId(event.target.value); setBatchPage(1); setBatchId(''); setRowPage(1); }}>
         {organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
