@@ -1,5 +1,6 @@
 """Descriptive management view of existing scopes; no management privilege grant."""
 from datetime import datetime,time,timedelta
+from django.conf import settings
 from django.db.models import Count,Q
 from django.utils import timezone
 from rest_framework import serializers
@@ -39,7 +40,9 @@ def calculate_managerial(actor,values,budget):
     budget()
     team=[]
     full_org_ids=list(organization_ids(actor,'clients.view',full_scope=True))
-    if full_org_ids:
+    # A separate IAM service owns the staff directory. Do not query its
+    # private tables or infer team membership from client assignments.
+    if full_org_ids and not getattr(settings, 'IAM_REMOTE', False):
         visible_items=items
         memberships=Membership.objects.filter(
             organization_id__in=full_org_ids,

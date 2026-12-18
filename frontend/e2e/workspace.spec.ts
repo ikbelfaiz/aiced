@@ -89,7 +89,7 @@ test("Client 360 actual AICED creation, profile, interaction and opportunity edi
   page,
 }) => {
   await login(page, "operator");
-  await page.getByRole("link", { name: "Clients", exact: true }).click();
+  await page.getByRole("link", { name: "Panorama Clients", exact: true }).click();
   await page.getByRole("button", { name: "Nouveau client" }).click();
   const name = `Navigateur ${Date.now()}`;
   await page
@@ -129,7 +129,7 @@ test("Client 360 actual AICED creation, profile, interaction and opportunity edi
   await page
     .getByLabel("Date et heure de l’interaction réalisée")
     .fill("2026-01-01T10:00");
-  await page.getByLabel("Compte rendu").fill("Compte rendu synthétique");
+  await page.getByLabel("Résumé de l’appel").fill("Compte rendu synthétique");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(
     page.getByText("Appel synthétique navigateur", { exact: true }),
@@ -204,9 +204,6 @@ test("Data Management malformed upload, preview, duplicate replay, independent a
   await page
     .getByLabel("Date de situation source", { exact: true })
     .fill("2026-03-01");
-  await page
-    .getByLabel("Format des dates source", { exact: true })
-    .selectOption("DMY");
   await page.getByRole("button", { name: "Valider et prévisualiser" }).click();
   await expect(
     page.getByRole("heading", { name: "Prévisualisation du lot" }),

@@ -77,7 +77,7 @@ test('Agenda error hides cached calendar and appointments and recovers',async({p
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Agenda commercial',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/agenda/**',route=>route.fulfill({status:403,contentType:'application/json',body:'{}'}));
   await page.getByRole('link',{name:'Agenda',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Agenda inaccessible'})).toBeVisible();

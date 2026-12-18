@@ -7,7 +7,7 @@ from django.conf import settings
 from django.test import SimpleTestCase
 from django.urls import get_resolver
 from .ownership import route_owner, table_owner, SCHEMAS
-from contracts.additions import ADDITIONAL_ROUTES
+from contracts.additions import expected_public_routes
 
 
 class ServiceOwnershipTests(SimpleTestCase):
@@ -26,12 +26,8 @@ class ServiceOwnershipTests(SimpleTestCase):
             )
             self.assertIn(route_owner(path), [*SCHEMAS, "platform_contract"])
             routes.append({"path": path, "methods": methods})
-        expected = manifest["routes"] + ADDITIONAL_ROUTES
-        expected = [dict(route, methods=[m for m in route["methods"] if m != "POST"])
-                    if route["path"] == "/api/imports/<uuid:organization_id>/policies/" else route
-                    for route in expected]
-        self.assertEqual(routes, expected)
-        self.assertEqual(len(routes), 38 + len(ADDITIONAL_ROUTES))
+        self.assertEqual(routes, expected_public_routes(manifest["routes"]))
+        self.assertEqual(len(manifest["routes"]), 38)
 
     def test_models_and_auto_created_tables_have_explicit_owners(self):
         for model in apps.get_models(include_auto_created=True):

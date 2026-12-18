@@ -45,7 +45,7 @@ test('IT cannot enter clients or enable financial preview',async({page})=>{
 test('client loading, service failure and retry',async({page})=>{
   await login(page); let release!:()=>void; const held=new Promise<void>(resolve=>release=resolve);
   await page.route('**/api/clients/?**',async route=>{await held; await route.fulfill({status:503,json:{}});});
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Chargement des clients…'})).toBeVisible(); release();
   await expect(page.getByRole('heading',{name:'Impossible de charger les clients'})).toBeVisible();
   await page.unroute('**/api/clients/?**'); await page.getByRole('button',{name:'Réessayer',exact:true}).click();
@@ -53,7 +53,7 @@ test('client loading, service failure and retry',async({page})=>{
   await expect(page.locator('tbody tr')).toHaveCount(1);
 });
 test('revoked permissions and expired sessions remove protected screens',async({page})=>{
-  await login(page); await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await login(page); await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await focusSeed(page);
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.route('**/api/auth/access/',r=>r.fulfill({json:{assignments:[]}}));
@@ -65,15 +65,18 @@ test('revoked permissions and expired sessions remove protected screens',async({
   await expect(page).toHaveURL(/connexion/);
 });
 test('server pagination, type filter and account read contract',async({page})=>{
-  await login(page,'manager'); await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await login(page,'manager'); await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.getByLabel('Rechercher un client',{exact:true}).fill('CLIENT SYNTHÉTIQUE A');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link',{name:/Voir la fiche de/}).click();
   await expect(page.locator('.account-list li')).toHaveCount(1);
   await page.goto('/clients');
-  // S15 options enumerate visible records only; this fixture has no legal entity.
-  await expect(page.getByLabel('Type de personne',{exact:true}).locator('option[value="legal"]')).toHaveCount(0);
-  await page.goto('/clients?type=legal');
+  // Other import scenarios can add companies to this organization.
+  const options = await page.request.get('/api/clients/filter-options/');
+  expect(options.ok()).toBe(true);
+  const legal = (await options.json()).kind.some((row: {kind: string}) => row.kind === 'legal');
+  await expect(page.getByLabel('Type de personne',{exact:true}).locator('option[value="legal"]')).toHaveCount(legal ? 1 : 0);
+  await page.goto('/clients?type=legal&recherche=NO-MATCH-S18-000000');
   await expect(page.getByRole('heading',{name:'Aucun client ne correspond à votre recherche'})).toBeVisible();
   await page.getByRole('button',{name:'Réinitialiser les filtres'}).first().click();
   await page.route('**/api/clients/?**',r=>{
@@ -101,7 +104,7 @@ test('reference screenshots and responsive navigation',async({page})=>{
   await expect(page.locator('.preview-notice')).toBeVisible();
   await expect(page.locator('.trend-plot svg')).toBeVisible(); await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'../.local/ui-review/screens/dashboard.png',fullPage:true});
-  await page.setViewportSize({width:1440,height:1272}); await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.setViewportSize({width:1440,height:1272}); await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(8); await page.screenshot({path:'../.local/ui-review/screens/clients.png',fullPage:true});
   for (const width of [768,390]) {
     await page.setViewportSize({width,height:844});
@@ -109,7 +112,7 @@ test('reference screenshots and responsive navigation',async({page})=>{
     await page.screenshot({path:`../.local/ui-review/screens/clients-${width}.png`,fullPage:true});
   }
   await page.getByRole('button',{name:'Ouvrir la navigation'}).click();
-  await page.getByRole('link',{name:'Tableau de bord',exact:true}).click();
+  await page.getByRole('link',{name:'Vue collaborateur',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Tableau de bord',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:'../.local/ui-review/screens/dashboard-mobile.png',fullPage:true});

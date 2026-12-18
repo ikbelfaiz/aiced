@@ -94,8 +94,7 @@ test('Published synthetic workbook history remains visible on a fresh browser vi
   }
 });
 
-test('Synthetic imported client displays published source fields', async ({page}) => {
-  test.skip(!process.env.AICED_E2E_URL?.endsWith(':5188'), 'Isolated stack only.');
+async function publishedPerson(page: Page) {
   const manifest = JSON.parse(await readFile('../.local/compose-test/import-dashboard-manifest.json', 'utf8'));
   await login(page, 'operator');
   const context = await (await page.request.get('/api/imports/context/')).json();
@@ -110,6 +109,12 @@ test('Synthetic imported client displays published source fields', async ({page}
     if (source.source?.source_id === sourceId) { clientId = client.id; break; }
   }
   expect(clientId).not.toBe('');
+  return {clientId, sourceId};
+}
+
+test('Synthetic imported client displays published source fields', async ({page}) => {
+  test.skip(!process.env.AICED_E2E_URL?.endsWith(':5188'), 'Isolated stack only.');
+  const {clientId, sourceId} = await publishedPerson(page);
   await page.goto(`/clients/${clientId}`);
   await expect(page.getByRole('heading', {name: 'Import synthétique · lecture seule'})).toBeVisible();
   await expect(page.getByText(sourceId, {exact: false}).first()).toBeVisible();
@@ -117,11 +122,12 @@ test('Synthetic imported client displays published source fields', async ({page}
 
 test('Synthetic account appears under its client', async ({page}) => {
   test.skip(!process.env.AICED_E2E_URL?.endsWith(':5188'), 'Isolated stack only.');
-  const manifest = JSON.parse(await readFile('../.local/compose-test/background-sync-manifest.json', 'utf8'));
-  await login(page, 'operator');
-  await page.goto(`/clients/${manifest.client_id}`);
+  const expected = JSON.parse(await readFile('../.local/compose-test/import-dashboard-expected.json', 'utf8'));
+  const {clientId, sourceId} = await publishedPerson(page);
+  expect(expected.accounts.cells['4']).toBe(sourceId);
+  await page.goto(`/clients/${clientId}`);
   await expect(page.getByRole('heading', {name: 'Import synthétique · lecture seule'})).toBeVisible();
-  await expect(page.getByText(`TEST · Compte ${manifest.account_id}`, {exact: false})).toBeVisible();
+  await expect(page.getByText(`TEST · Compte ${expected.accounts.cells['5']}`, {exact: false})).toBeVisible();
 });
 
 test('Examiner immediately focuses visible import details on desktop and mobile', async ({page}) => {

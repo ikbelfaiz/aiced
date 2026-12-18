@@ -7,6 +7,29 @@ ADDITIONAL_ROUTES += [{'path':'/api/clients/managerial-report/','methods':['GET'
 ADDITIONAL_ROUTES += [{'path':'/api/clients/<uuid:party_id>/source-mapping-preview/','methods':['GET']}]
 
 
+def expected_public_routes(baseline):
+    """Ordered Django routes including registration, import jobs and the web UI."""
+    routes = [
+        {"path": "/api/auth/register/", "methods": ["POST"]},
+        {"path": "/api/organizations/<uuid:organization_id>/registrations/", "methods": ["GET"]},
+        {"path": "/api/organizations/<uuid:organization_id>/registrations/<uuid:registration_id>/", "methods": ["POST"]},
+    ]
+    for route in baseline:
+        if route["path"] == "/api/imports/<uuid:organization_id>/policies/":
+            route = dict(route, methods=[m for m in route["methods"] if m != "POST"])
+        routes.append(route)
+        if route["path"] == "/api/clients/<uuid:party_id>/accounts/":
+            routes.append({"path": "/api/clients/<uuid:party_id>/operational-accounts/", "methods": ["GET"]})
+    return routes + ADDITIONAL_ROUTES + [
+        {"path": "/api/clients/synthetic-import-sync/", "methods": ["POST"]},
+        {"path": "/api/clients/<uuid:party_id>/synthetic-import/", "methods": ["GET"]},
+        {"path": "/api/clients/synthetic-import-jobs/<uuid:batch_id>/", "methods": ["GET"]},
+        {"path": "/api/clients/operational-import-jobs/<uuid:batch_id>/", "methods": ["GET"]},
+        {"path": "/^assets/(?P<path>.+)$", "methods": ["GET"]},
+        {"path": "/^(?!(?:api|internal)(?:/|$)).*$", "methods": ["GET"]},
+    ]
+
+
 def assert_openapi_compatible(actual, baseline):
     """All pre-existing schema fields must be unchanged; only named additions allowed."""
     import copy

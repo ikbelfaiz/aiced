@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Link,
-  NavLink,
   Outlet,
   useLocation,
   useNavigate,
@@ -17,21 +16,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useDesignPreview } from "../../features/useDesignPreview";
+import { MainNavigation, PageNavigation } from "./Navigation";
 import { Button } from "../ui";
-
-const futureNavigation = [
-  "Activité commerciale",
-  "Segmentation",
-  "Prospects",
-  "Relances prospects",
-  "Opportunités",
-  "Interactions",
-  "Agenda",
-  "Campagnes",
-  "Pilotage",
-  "Assistant IA",
-  "Administration",
-];
 
 export function AppShell() {
   const auth = useAuth();
@@ -44,8 +30,18 @@ export function AppShell() {
   const [loggingOut, setLoggingOut] = useState(false);
   useEffect(() => {
     setMenu(false);
+  }, [location.key]);
+  useEffect(() => {
     document.getElementById("main")?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [location.pathname]);
+  useEffect(() => {
+    const target = location.hash === "#segmentation" && document.getElementById("segmentation");
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView();
+    }
+  }, [location.pathname, location.hash]);
   useEffect(() => {
     if (!menu) return;
     (
@@ -109,103 +105,7 @@ export function AppShell() {
             <X size={20} />
           </button>
         </div>
-        <nav>
-          <NavLink
-            to={`/tableau-de-bord${preview ? "?apercu=maquette" : ""}`}
-            className={({ isActive }) =>
-              `nav-item ${isActive ? "nav-active" : ""}`
-            }
-          >
-            Tableau de bord
-          </NavLink>
-          {auth.can("clients.view") ? (
-            <NavLink
-              to={`/clients${preview ? "?apercu=maquette" : ""}`}
-              className={({ isActive }) =>
-                `nav-item ${isActive ? "nav-active" : ""}`
-              }
-            >
-              Clients
-            </NavLink>
-          ) : (
-            <button
-              className="nav-item"
-              disabled
-              title="Permission clients.view requise"
-            >
-              Clients
-            </button>
-          )}
-          {auth.can("users.manage") && <NavLink to="/administration/comptes" className={({isActive}) => `nav-item ${isActive ? "nav-active" : ""}`}>Demandes de compte</NavLink>}
-          {futureNavigation.map((name) =>
-            name === 'Pilotage' && auth.can('clients.view') ? (
-              <NavLink key={name} to="/pilotage-crm" className={({isActive})=>'nav-item '+(isActive?'nav-active':'')}>Pilotage CRM</NavLink>
-            ) :
-            name === 'Activité commerciale' && (auth.can('opportunities.view') || (auth.can('clients.view') && (auth.can('interactions.view') || auth.can('prospects.view')))) ? (
-              <NavLink key={name} to="/activite-commerciale" className={({isActive})=>'nav-item '+(isActive?'nav-active':'')}>Activité commerciale</NavLink>
-            ) :
-            name === 'Campagnes' && auth.can('opportunities.view') ? (
-              <NavLink key={name} to="/campagnes" className={({isActive})=>'nav-item '+(isActive?'nav-active':'')}>Campagnes</NavLink>
-            ) :
-            name === 'Agenda' && auth.can('clients.view') && auth.can('interactions.view') ? (
-              <NavLink key={name} to="/agenda" className={({isActive})=>'nav-item '+(isActive?'nav-active':'')}>Agenda</NavLink>
-            ) :
-            name === "Opportunités" && auth.can('opportunities.view') && auth.can('clients.view') ? (
-              <NavLink key={name} to="/opportunites" className={({isActive})=>'nav-item '+(isActive?'nav-active':'')}>Opportunités</NavLink>
-            ) :
-            name === "Relances prospects" && auth.can("prospects.view") && auth.can("clients.view") ? (
-              <NavLink key={name} to="/prospects/relances" className={({isActive})=>"nav-item "+(isActive?"nav-active":"")}>Relances prospects</NavLink>
-            ) : name === "Prospects" &&
-            auth.can("prospects.view") &&
-            auth.can("clients.view") ? (
-              <NavLink
-                key={name}
-                to="/prospects"
-                className={({ isActive }) =>
-                  "nav-item " + (isActive ? "nav-active" : "")
-                }
-              >
-                Prospects
-              </NavLink>
-            ) : name === "Interactions" && auth.can("interactions.view") && auth.can("clients.view") ? (
-              <NavLink key={name} to="/interactions" className={({isActive})=>"nav-item "+(isActive?"nav-active":"")}>Interactions</NavLink>
-            ) : name === "Administration" &&
-              auth.can("imports.view") &&
-              auth.can("clients.view_financial") ? (
-              <NavLink
-                key={name}
-                to="/gestion-donnees"
-                className={({ isActive }) =>
-                  `nav-item ${isActive ? "nav-active" : ""}`
-                }
-              >
-                Gestion des données
-              </NavLink>
-            ) : (
-              <button
-                key={name}
-                className="nav-item"
-                disabled
-                title="Module non disponible dans cette version"
-              >
-                {name}
-              </button>
-            ),
-          )}
-          <p className="nav-section-label">INTELLIGENCE COMMERCIALE</p>
-          {["Fidélisation", "Documents intelligents", "Recommandations"].map(
-            (name) => (
-              <button
-                key={name}
-                className="nav-item nav-secondary"
-                disabled
-                title="Module non disponible dans cette version"
-              >
-                {name}
-              </button>
-            ),
-          )}
-        </nav>
+        <MainNavigation />
         <div className="sidebar-bottom">
           <div className="secure-box">
             <strong>Espace sécurisé</strong>
@@ -305,6 +205,7 @@ export function AppShell() {
                 )}
             </div>
           )}
+          <PageNavigation key={auth.identity?.session.id} />
           <Outlet />
           <footer className="app-footer">
             <span>

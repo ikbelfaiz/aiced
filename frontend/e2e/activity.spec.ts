@@ -13,7 +13,7 @@ test('Operational report charts equal real authorized APIs, period/type filters 
   const before=await(await page.request.get(report)).json();
   const created=await page.request.post(`/api/clients/${party}/interactions/`,{headers:{'X-CSRFToken':csrf},data:{kind:'call',subject:`SYNTHETIC S16 BROWSER ${Date.now()}`,occurred_at:'2024-06-18T23:00:00Z'}});
   expect(created.status()).toBe(201);
-  await page.getByRole('link',{name:'Activité commerciale',exact:true}).click();
+  await page.getByRole('link',{name:'Synthèse commerciale',exact:true}).click();
   await expect(page.getByRole('region',{name:'Interactions de la période'})).toBeVisible();
   await page.getByLabel('Début du rapport',{exact:true}).fill('2024-06-19');await page.getByLabel('Fin du rapport',{exact:true}).fill('2024-06-19');await page.getByLabel('Type d’activité du rapport',{exact:true}).selectOption('call');
   await page.getByRole('button',{name:'Appliquer la période',exact:true}).click();

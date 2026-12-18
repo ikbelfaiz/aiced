@@ -17,7 +17,7 @@ test('Technical completeness combines filters and survives reload through Client
   await page.getByLabel('Profession déclarée au CRM').fill(name);
   await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
   await expect(quality).toContainText('25 %');
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.getByLabel('Rechercher un client',{exact:true}).fill(name);
   await page.getByLabel('Complétude minimum',{exact:true}).fill('25');
   await page.getByLabel('Complétude maximum',{exact:true}).fill('25');

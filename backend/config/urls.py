@@ -88,4 +88,4 @@ urlpatterns += [path('api/clients/synthetic-import-jobs/<uuid:batch_id>/', Synth
 from clients.operational_imports import OperationalJobStatusView
 urlpatterns += [path('api/clients/operational-import-jobs/<uuid:batch_id>/', OperationalJobStatusView.as_view())]
 urlpatterns += [re_path(r'^assets/(?P<path>.+)$', FrontendAssetView.as_view())]
-urlpatterns += [re_path(r'^.*$', SPAView.as_view())]
+urlpatterns += [re_path(r'^(?!(?:api|internal)(?:/|$)).*$', SPAView.as_view())]

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Search, UserPlus, ChevronDown } from "lucide-react";
 import { z } from "zod";
 import { request, mutate } from "../../lib/api";
@@ -51,9 +51,17 @@ const displayDate = (value: string | null | undefined) =>
 export function ProspectsPage() {
   const auth = useAuth();
   const cache = useQueryClient();
-  const [search, setSearch] = useState(""),
-    [status, setStatus] = useState(""),
-    [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get("recherche") ?? "");
+  const status = params.get("statut") ?? "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
   const [editing, setEditing] = useState<Prospect | null>(null),
     [creating, setCreating] = useState(false);
   const allowed = auth.can("prospects.view") && auth.can("clients.view");
@@ -138,7 +146,7 @@ export function ProspectsPage() {
             maxLength={200}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(1);
+              filter("recherche", e.target.value);
             }}
           />
         </div>
@@ -149,8 +157,7 @@ export function ProspectsPage() {
               aria-label="Statut du prospect"
               value={status}
               onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
+                filter("statut", e.target.value);
               }}
             >
               <option value="">Tous les statuts</option>
@@ -166,8 +173,7 @@ export function ProspectsPage() {
             variant="text"
             onClick={() => {
               setSearch("");
-              setStatus("");
-              setPage(1);
+              setParams({}, { replace: true });
             }}
           >
             Réinitialiser les filtres
@@ -276,13 +282,13 @@ export function ProspectsPage() {
               {query.data.count} prospects
             </span>
             <div>
-              <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
+              <Button disabled={page === 1} onClick={() => filter("page", String(page - 1))}>
                 Précédent
               </Button>
               <span>{page}</span>
               <Button
                 disabled={page * 8 >= query.data.count}
-                onClick={() => setPage(page + 1)}
+                onClick={() => filter("page", String(page + 1))}
               >
                 Suivant
               </Button>
@@ -400,9 +406,8 @@ export function ProspectsPage() {
                   next_action_date: values.next_action_date || null,
                 },
               });
-              setPage(1);
               setSearch("");
-              setStatus("");
+              setParams({}, { replace: true });
               await refresh();
             }}
           />

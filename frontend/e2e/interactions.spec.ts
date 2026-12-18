@@ -7,7 +7,7 @@ test('Scoped interaction history persists real exchanges, filters, pagination an
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Historique des interactions',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.getByRole('button',{name:'Nouveau client',exact:true}).click();
   const name=`SYNTHETIQUE HISTORIQUE ${Date.now()}`;
   await page.getByLabel('Prénom (personne physique)',{exact:true}).fill('TEST');
@@ -18,7 +18,13 @@ test('Scoped interaction history persists real exchanges, filters, pagination an
   await page.getByRole('button',{name:'Ajouter une interaction',exact:true}).click();
   await page.getByLabel('Objet',{exact:true}).fill(name);
   await page.getByLabel('Date et heure de l’interaction réalisée').fill('2026-01-01T10:00');
-  await page.getByLabel('Compte rendu').fill('Compte rendu synthétique historique');
+  const type = page.getByLabel('Type d’interaction', { exact: true });
+  await type.selectOption('email');
+  await expect(page.getByLabel('Résumé de l’e-mail')).toBeVisible();
+  await type.selectOption('visit');
+  await expect(page.getByLabel('Rapport de visite')).toBeVisible();
+  await type.selectOption('call');
+  await page.getByLabel('Résumé de l’appel').fill('Compte rendu synthétique historique');
   await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
   await expect(page.getByText(name,{exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Interactions',exact:true}).click();
@@ -73,7 +79,7 @@ test('History hides previously cached rows on service error and retries against 
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
   await page.getByRole('link',{name:'Interactions',exact:true}).click();
   await expect(page.locator('tbody tr').first()).toBeVisible();
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/interactions/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"status":503}}'}));
   await page.getByRole('link',{name:'Interactions',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger les interactions'})).toBeVisible();

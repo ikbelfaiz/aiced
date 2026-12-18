@@ -31,6 +31,12 @@ def table_owner(table):
         "clients_prospect",
         "clients_interaction",
         "clients_appointment",
+        "clients_syntheticimportprojection",
+        "clients_syntheticimportjob",
+        "clients_operationalpersonprojection",
+        "clients_operationalcompanyprojection",
+        "clients_operationalaccountprojection",
+        "clients_operationalimportjob",
     ):
         return "client_crm"
     if table in (
@@ -45,7 +51,8 @@ def table_owner(table):
 
 
 def route_owner(path):
-    if path in ("/api/health/", "/api/schema/"):
+    if path in ("/api/health/", "/api/schema/", "/^assets/(?P<path>.+)$",
+                "/^(?!(?:api|internal)(?:/|$)).*$"):
         return "platform_contract"
     if path == "/api/audit/":
         return "iam"  # Audit bounded module, not an independent service yet.

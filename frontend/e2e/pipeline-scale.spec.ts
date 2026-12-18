@@ -9,7 +9,7 @@ test('Large synthetic pipeline keeps exact counts, deep pages and Client 360 nav
   await page.getByLabel('Identifiant professionnel').fill('synthetic.reader.b');
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
-  await expect(page.getByRole('link',{name:'Opportunités',exact:true})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Pipeline des opportunités',exact:true})).toBeVisible();
   // Login returns to the application landing route; open the requested page.
   await page.goto('/opportunites?search=S13-SYNTHETIC&ordering=title&page_size=50&page=200');
   await expect(page.locator('.pagination')).toContainText('10000 opportunité(s) · page 200',{timeout:15000});

@@ -20,6 +20,9 @@ class GatewayMetadataMiddleware:
         address = request.META.pop('HTTP_X_AICED_CLIENT_IP', '')
         scheme = request.META.pop('HTTP_X_AICED_PROTO', '')
         key = settings.AICED_GATEWAY_KEY
+        if key:
+            # In gateway mode only the authenticated edge supplies the scheme.
+            request.META.pop('HTTP_X_FORWARDED_PROTO', None)
         if key and hmac.compare_digest(supplied.encode(), key.encode()):
             try:
                 address = str(ipaddress.ip_address(address))

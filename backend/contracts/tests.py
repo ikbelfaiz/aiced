@@ -10,7 +10,7 @@ from django.urls import get_resolver
 from identity.models import RoleAssignment
 from ingestion.templates import TEMPLATES
 from testing.fixtures import SecurityFixtures, role, PASSWORD
-from contracts.additions import ADDITIONAL_ROUTES
+from contracts.additions import expected_public_routes
 
 
 class ConsumerContractChecks(SecurityFixtures):
@@ -68,11 +68,7 @@ class ConsumerContractChecks(SecurityFixtures):
                 if m not in ("head", "options") and hasattr(view, m)
             )
             routes.append({"path": "/" + str(pattern.pattern), "methods": methods})
-        expected = manifest["routes"] + ADDITIONAL_ROUTES
-        expected = [dict(route, methods=[method for method in route["methods"] if method != "POST"])
-                    if route["path"] == "/api/imports/<uuid:organization_id>/policies/" else route
-                    for route in expected]
-        self.assertEqual(routes, expected)
+        self.assertEqual(routes, expected_public_routes(manifest["routes"]))
         for filename, digest in manifest["historical_migrations"].items():
             self.assertEqual(
                 hashlib.sha256((settings.BASE_DIR / filename).read_text(encoding='utf-8').encode('utf-8')).hexdigest(),

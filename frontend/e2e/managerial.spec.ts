@@ -23,8 +23,8 @@ test('Managerial CRM cards and charts match authorized APIs, real activity creat
   await page.getByLabel('Type d’activité du rapport',{exact:true}).selectOption('call');
   await page.getByRole('button',{name:'Appliquer la période',exact:true}).click();
   await expect(page.getByRole('region',{name:'Interactions de la période',exact:true}).locator('.report-total')).toHaveText(String(before.interactions.total+1));
-  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toHaveText(String(before.portfolio.quality.total));
-  await expect(page.getByRole('region',{name:'Profils complets',exact:true}).locator('.report-total')).toHaveText(String(before.portfolio.quality.complete));
+  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toHaveText(String(before.portfolio.quality.total));
+  await expect(page.getByRole('region',{name:'Profils complets',exact:true}).locator('strong')).toHaveText(String(before.portfolio.quality.complete));
   await expect(page.getByText(/Fuseau : Africa\/Tunis/)).toBeVisible();
   await page.getByText('Voir les valeurs du graphique',{exact:true}).click();
   await expect(page.getByRole('table',{name:'Valeurs quotidiennes CRM'}).locator('tbody tr td').first()).toHaveText(String(before.interactions.total+1));
@@ -80,7 +80,7 @@ test('Managerial CRM hides stale cards and charts on failures, preserves indepen
 test('Managerial CRM shows real empty datasets and denies IT without assuming management privileges',async({page})=>{
   await login(page,'synthetic.s17.empty');
   for(const region of ['Clients autorisés','Profils complets','Interactions de la période','Rendez-vous de la période','Opportunités actuelles','Brouillons actuels']){
-    await expect(page.getByRole('region',{name:region,exact:true}).locator('.report-total')).toHaveText('0');
+    await expect(page.getByRole('region',{name:region,exact:true}).locator('strong')).toHaveText('0');
   }
   await expect(page.getByText('Aucun enregistrement dans ce périmètre.').first()).toBeVisible();
   const other=await page.context().browser()!.newContext();
@@ -97,7 +97,7 @@ test('Managerial CRM shows real empty datasets and denies IT without assuming ma
 test('Restricted reader portfolio equals visible client scope without unauthorized activity panels',async({page})=>{
   await login(page,'synthetic.reader.a');
   const clients=await(await page.request.get('/api/clients/?page_size=1')).json();
-  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toHaveText(String(clients.count));
+  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toHaveText(String(clients.count));
   const data=await(await page.request.get('/api/clients/managerial-report/')).json();
   expect(data.portfolio.quality.total).toBe(clients.count);
   expect(data.interactions).toBeNull();expect(data.appointments).toBeNull();expect(data.followups).toBeNull();
@@ -106,7 +106,7 @@ test('Restricted reader portfolio equals visible client scope without unauthoriz
   const disjoint=await page.context().browser()!.newContext({baseURL:new URL(page.url()).origin});
   try{
     const restricted=await disjoint.newPage();await login(restricted,'synthetic.s17.disjoint');
-    await expect(restricted.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toHaveText('0');
+    await expect(restricted.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toHaveText('0');
     const response=await restricted.request.get('/api/clients/managerial-report/');
     expect(response.status()).toBe(200);
     const scoped=await response.json();
@@ -124,7 +124,7 @@ test('Managerial CRM actual isolated Docker outages fail closed and recover pers
   const path='/api/clients/managerial-report/?date_from=2024-06-19&date_to=2024-06-19';
   await login(page);
   await page.goto('/pilotage-crm?date_from=2024-06-19&date_to=2024-06-19');
-  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toBeVisible();
+  await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toBeVisible();
   const response=await page.request.get(path);expect(response.status()).toBe(200);
   const {generated_at:_,...before}=await response.json();
   try{
@@ -135,7 +135,7 @@ test('Managerial CRM actual isolated Docker outages fail closed and recover pers
         await expect(page.getByRole('heading',{name:'Opportunités indisponibles',exact:true})).toBeVisible({timeout:15000});
         await expect(page.getByRole('region',{name:'Opportunités actuelles',exact:true}).locator('.report-total')).toHaveCount(0);
         await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toHaveCount(0);
-        await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toBeVisible();
+        await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toBeVisible();
       }else if(service==='client'){
         await expect(page.getByRole('region',{name:'Portefeuille CRM actuel',exact:true})).toHaveCount(0,{timeout:15000});
         await expect(page.getByRole('img',{name:'Graphique quotidien des interactions et rendez-vous',exact:true})).toHaveCount(0);
@@ -146,7 +146,7 @@ test('Managerial CRM actual isolated Docker outages fail closed and recover pers
       docker('start',service);
       docker('up','-d','--no-deps','--wait','--wait-timeout','25',service);
       await page.reload();
-      await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('.report-total')).toHaveText(String(before.portfolio.quality.total),{timeout:15000});
+      await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toHaveText(String(before.portfolio.quality.total),{timeout:15000});
       await expect(page.getByRole('region',{name:'Opportunités actuelles',exact:true}).locator('.report-total')).toBeVisible({timeout:15000});
       const recovered=await page.request.get(path);expect(recovered.status()).toBe(200);
       const {generated_at:__,...after}=await recovered.json();

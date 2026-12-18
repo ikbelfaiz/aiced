@@ -58,7 +58,7 @@ test('Manual campaign draft creates, validates, persists, edits and rejects a st
 test('Campaign page hides cached private drafts on denial and recovers',async({page})=>{
   await login(page);await page.getByRole('link',{name:'Campagnes',exact:true}).click();
   await expect(page.locator('.campaign-draft').first()).toBeVisible();
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/campaigns/**',route=>route.fulfill({status:403,contentType:'application/json',body:'{}'}));
   await page.getByRole('link',{name:'Campagnes',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Campagnes inaccessibles'})).toBeVisible();

@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
   CalendarPlus,
   Pencil,
   Plus,
@@ -367,7 +366,14 @@ function ClientWorkspacePage({ id }: { id: string }) {
         type: "datetime-local",
         required: true,
       },
-      { name: "notes", label: "Compte rendu", type: "textarea" },
+      {
+        name: "notes", label: "Compte rendu", type: "textarea",
+        labelBy: { field: "kind", options: {
+          call: "Résumé de l’appel",
+          email: "Résumé de l’e-mail",
+          visit: "Rapport de visite",
+        } },
+      },
     ];
     initial = {
       kind: editor.item?.kind ?? "call",
@@ -448,9 +454,9 @@ function ClientWorkspacePage({ id }: { id: string }) {
           <Badge>CRM : AICED</Badge>
           <span>Carthago : non connecté</span>
         </div>
-        <Link className="text-link" to={client.is_prospect ? '/prospects' : '/clients'}>
-          <ArrowLeft size={12} /> {client.is_prospect ? 'Retour aux prospects' : 'Retour au panorama clients'}
-        </Link>
+        {client.is_prospect && auth.can("prospects.view") && (
+          <Link className="text-link" to="/prospects">Retour aux prospects</Link>
+        )}
       </div>
       <nav className="workspace-tabs" aria-label="Sections de la fiche client">
         {[

@@ -28,7 +28,7 @@ test('Panorama segments real CRM fields with combined filters, pages, sorting an
     const updated=await page.request.patch(`/api/clients/${id}/profile/`,{headers:{'X-CSRFToken':csrf},data:{version:workspace.crm.version,profession,sector:i===7?'':sector}});
     expect(updated.status()).toBe(200);
   }
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.getByLabel('Rechercher un client',{exact:true}).fill(name);
   await expect.poll(()=>new URL(page.url()).searchParams.get('recherche')).toBe(name);
   await page.getByLabel('Profession',{exact:true}).selectOption(JSON.stringify(profession));
@@ -59,7 +59,7 @@ test('Segmentation options fail closed and IT cannot retrieve them',async({page}
   await expect(page.locator('tbody tr').first()).toBeVisible();
   await page.getByRole('link',{name:'Interactions',exact:true}).click();
   await page.route('**/api/clients/filter-options/',route=>route.fulfill({status:403,contentType:'application/json',body:'{}'}));
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger les clients'})).toBeVisible();
   await expect(page.locator('tbody tr')).toHaveCount(0);
   await expect(page.getByLabel('Profession',{exact:true}).locator('option')).toHaveCount(3);

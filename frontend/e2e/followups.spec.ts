@@ -23,7 +23,7 @@ test('Prospect follow-ups: real qualification, buckets, filters, sorting, pagina
       qualification:{status:i===0?'closed':'contact',next_action:i===8?'':'Action synthétique',next_action_date:i===8?null:i===0?'2000-01-01':i===1?'2099-01-01':today}}});
     expect(r.status()).toBe(201);
   }
-  await page.getByRole('link',{name:'Relances prospects',exact:true}).click();
+  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Relances prospects',exact:true}).click();
   await page.getByLabel('Rechercher un prospect ou une action').fill(name);
   await page.getByRole('button',{name:'Rechercher',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(8);
@@ -75,9 +75,9 @@ test('Follow-ups fail closed on request failure and recover on retry',async({pag
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
   await expect(page.locator('tbody tr').first()).toBeVisible();
-  await page.getByRole('link',{name:'Clients',exact:true}).click();
+  await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/prospects/follow-ups/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
-  await page.getByRole('link',{name:'Relances prospects',exact:true}).click();
+  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Relances prospects',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger les relances'})).toBeVisible();
   await expect(page.locator('tbody tr')).toHaveCount(0);
   await page.unroute('**/api/prospects/follow-ups/**');
