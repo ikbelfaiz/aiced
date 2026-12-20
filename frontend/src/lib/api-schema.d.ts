@@ -1193,7 +1193,13 @@ export interface components {
             readonly organization_id: string;
             is_active?: boolean;
         };
+        OpportunityStage: "identified" | "qualified" | "proposal" | "negotiation" | "pending" | "won" | "lost";
         OpportunityInput: {
+            stage?: components["schemas"]["OpportunityStage"];
+            opportunity_type?: string;
+            next_action?: string;
+            loss_reason?: string;
+            assign_to_me?: boolean;
             version?: number;
             title: string;
             /** @default  */
@@ -1202,12 +1208,20 @@ export interface components {
             amount?: string | null;
             /** @default TND */
             currency: components["schemas"]["CurrencyEnum"];
-            /** @default open */
-            status: components["schemas"]["OpportunityStatusEnum"];
+            status?: components["schemas"]["OpportunityStatusEnum"];
             /** Format: date */
             due_date?: string | null;
         };
         OpportunityOutput: {
+            stage?: components["schemas"]["OpportunityStage"] | null;
+            opportunity_type?: string | null;
+            next_action?: string | null;
+            loss_reason?: string | null;
+            owner_name?: string | null;
+            created_on?: string | null;
+            closed_on?: string | null;
+            actual_amount?: string | null;
+            transitions?: {from: string | null; stage: string; at: string; actor: string; reason: string | null}[] | null;
             /** Format: uuid */
             readonly id: string;
             title: string;
@@ -1374,6 +1388,11 @@ export interface components {
             is_active?: boolean;
         };
         PatchedOpportunityInput: {
+            stage?: components["schemas"]["OpportunityStage"];
+            opportunity_type?: string;
+            next_action?: string;
+            loss_reason?: string;
+            assign_to_me?: boolean;
             version?: number;
             title?: string;
             /** @default  */
@@ -1382,8 +1401,7 @@ export interface components {
             amount?: string | null;
             /** @default TND */
             currency: components["schemas"]["CurrencyEnum"];
-            /** @default open */
-            status: components["schemas"]["OpportunityStatusEnum"];
+            status?: components["schemas"]["OpportunityStatusEnum"];
             /** Format: date */
             due_date?: string | null;
         };

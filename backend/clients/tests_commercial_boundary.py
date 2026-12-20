@@ -1,6 +1,9 @@
 """S6 preparation regressions; all rows are synthetic and test-DB-only."""
 
 from unittest.mock import patch
+from dataclasses import replace
+from decimal import Decimal
+from django.utils import timezone
 from django.test import TestCase
 from django.http import Http404
 from rest_framework.exceptions import ValidationError
@@ -8,6 +11,7 @@ from audit.models import AuditEvent, AuditOutbox
 from clients.models import Opportunity
 from clients.workspace import save_activity
 from commercial.contracts import OpportunityInput
+from commercial.lifecycle import VerifiedCompletion, apply_verified_completion
 from commercial.services import save_opportunity
 from identity.models import RoleAssignment
 from testing.fixtures import SecurityFixtures, role
@@ -36,17 +40,55 @@ class CommercialBoundaryTests(SecurityFixtures, TestCase):
             target_id=item.pk, action="clients.opportunities_saved"
         )
         self.assertTrue(AuditOutbox.objects.filter(event=event).exists())
-        updated = save_opportunity(
-            self.reader, self.own.pk, {"version": 1, "status": "won"}, item.pk
-        )
+        with self.assertRaises(ValidationError):
+            save_opportunity(self.reader, self.own.pk, {"version": 1, "status": "won"}, item.pk)
+        updated = save_opportunity(self.reader, self.own.pk, {
+            "version": 1, "stage": "lost", "loss_reason": "Projet annulé"
+        }, item.pk)
         self.assertEqual(updated.version, 2)
-        self.assertEqual(updated.status, "won")
+        self.assertEqual(updated.status, "lost")
+        self.assertIsNotNone(updated.closed_on)
+        self.assertEqual([row["stage"] for row in updated.transitions], ["identified", "lost"])
+
+    def test_pipeline_scope_history_and_evidence(self):
+        item = save_opportunity(self.reader, self.own.pk, {"title": "Test", "stage": "proposal"})
+        self.assertEqual(item.owner_id, self.reader.pk)
+        for fields in [{"stage": "won"}, {"status": "lost"}, {"stage": "lost", "loss_reason": " "},
+                       {"stage": "proposal", "status": "lost"}, {"actual_amount": "12.345"},
+                       {"owner_id": str(self.other.pk)}, {"transitions": []}, {"completion_reference": "fake"}]:
+            with self.assertRaises(ValidationError):
+                save_opportunity(self.reader, self.own.pk, {"version": 1, **fields}, item.pk)
+        with self.assertRaises(Http404):
+            save_opportunity(self.reader, self.other_org_hidden.pk, {"version": 1, "stage": "pending"}, item.pk)
+        item.refresh_from_db()
+        self.assertEqual(item.version, 1)
+        self.assertEqual(len(item.transitions), 1)
 
     def test_cross_client_and_cross_organization_denied(self):
         for party in (self.same_org_hidden, self.other_org_hidden):
             with self.assertRaises(Http404):
                 save_opportunity(self.reader, party.pk, {"title": "Synthetic"})
         self.assertFalse(Opportunity.objects.exists())
+
+    def test_verified_completion_applies_only_once_to_one_opportunity(self):
+        first, second = [
+            save_opportunity(self.reader, self.own.pk, {"title": title, "amount": "123.456"})
+            for title in ("Test A", "Test B")
+        ]
+        receipt = VerifiedCompletion(self.own.pk, first.pk, "synthetic-1", timezone.now(), Decimal("99.999"))
+        with self.assertRaises(ValidationError):
+            apply_verified_completion(second, receipt, self.reader)
+        with self.assertRaises(ValidationError):
+            apply_verified_completion(first, replace(receipt, party_id=self.other_org_hidden.pk), self.reader)
+        self.assertTrue(apply_verified_completion(first, receipt, self.reader))
+        first.save()
+        first.refresh_from_db()
+        self.assertFalse(apply_verified_completion(first, receipt, self.reader))
+        self.assertEqual((first.status, first.amount, first.actual_amount), ("won", Decimal("123.456"), Decimal("99.999")))
+        self.assertEqual(second.status, "open")
+        self.assertEqual(len(first.transitions), 2)
+        with self.assertRaises(ValidationError):
+            apply_verified_completion(first, replace(receipt, actual_amount=Decimal("100")), self.reader)
 
     def test_required_audit_failure_rolls_back_opportunity(self):
         with patch(

@@ -1,4 +1,5 @@
 import uuid
+from commercial.progress import OpportunityProgress
 from django.db import models
 
 
@@ -36,7 +37,7 @@ class RuntimeState(models.Model):
         ]
 
 
-class Opportunity(models.Model):
+class Opportunity(OpportunityProgress):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     party = models.ForeignKey(
         PartyRef, on_delete=models.PROTECT, related_name="opportunities"

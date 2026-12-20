@@ -1,5 +1,6 @@
 """Commercial-owned pipeline; Client owns all object visibility decisions."""
 from uuid import UUID
+from decimal import Decimal
 from itertools import islice
 from functools import wraps
 from time import monotonic
@@ -82,6 +83,8 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
     size=values.get('page_size',8)
     start=(values.get('page',1)-1)*size
     counts={status:0 for status in ['open','won','lost']}
+    amounts = {key: dict(estimated=Decimal(0), actual=Decimal(0), estimated_count=0, actual_count=0)
+               for key in counts}
     count=0;rows=[]
     term=values.get('search','').casefold()
     iterator=iter(items.iterator(chunk_size=BATCH_SIZE))
@@ -100,6 +103,11 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
                 if party is None:continue
                 if term and not item.pipeline_text_match and not party['name_match']:continue
                 counts[item.status]+=1
+                totals = amounts[item.status]
+                for key, amount in (("estimated", item.amount), ("actual", item.actual_amount)):
+                    if amount is not None:
+                        totals[key] += amount
+                        totals[key + "_count"] += 1
                 if values.get('status') and item.status!=values['status']:continue
                 if start<=count<start+size:
                     rows.append(item)
@@ -107,7 +115,22 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
     finally:
         iterator.close()
         record('pipeline_scan', batches=batches, remaining_seconds=round(deadline-monotonic(),6))
-    return count,counts,rows
+    for totals in amounts.values():
+        for key in ("estimated", "actual"):
+            totals[key] = format(totals[key], ".3f") if totals[key + "_count"] else None
+    return count,counts,rows,amounts
+
+
+def filter_period(items, values):
+    if values.get("stage"):
+        items = items.filter(stage=values["stage"])
+    basis = values.get("date_basis", "created_on")
+    if basis == "closed_on":
+        items = items.filter(closed_on__isnull=False)
+    for key, lookup in (("date_from", "gte"), ("date_to", "lte")):
+        if key in values:
+            items = items.filter(**{f"{basis}__{lookup}": values[key]})
+    return items
 
 
 class PipelinePagination(PageNumberPagination):
@@ -145,7 +168,7 @@ class PipelineView(APIView):
         values=filters.validated_data
         scope_state=[]
         scope_parties(request.user,[],deadline,scope_state)  # required even for an empty database
-        items=Opportunity.objects.all()
+        items=filter_period(Opportunity.objects.defer("transitions", "completion_reference"), values)
         if values.get('search'):
             term=values['search']
             # Keep PostgreSQL icontains for title/notes and Python casefold for
@@ -157,7 +180,7 @@ class PipelineView(APIView):
         def set_sql_budget(seconds):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT set_config('statement_timeout', %s, true)",[f'{max(1,int(seconds*1000))}ms'])
-        count,counts,rows=scan(request.user,items,values,deadline,scope_state,set_sql_budget)
+        count,counts,rows,amounts=scan(request.user,items,values,deadline,scope_state,set_sql_budget)
         # range is O(1), including arbitrarily deep offsets. DRF keeps existing
         # invalid-page handling and next/previous URL construction.
         paginator=PipelinePagination();paginator.paginate_queryset(range(count),request)
@@ -173,4 +196,5 @@ class PipelineView(APIView):
         if actor.pk!=request.user.pk:raise ServiceUnavailable()
         response=paginator.get_paginated_response(PipelineItem(rows,many=True).data)
         response.data['statuses']=counts
+        response.data['amounts']=amounts
         return response

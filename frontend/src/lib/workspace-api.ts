@@ -32,6 +32,15 @@ export const workspaceSchema = z.object({
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 export type Activity = {
+  stage?: string | null;
+  opportunity_type?: string | null;
+  owner_name?: string | null;
+  created_on?: string | null;
+  closed_on?: string | null;
+  next_action?: string | null;
+  actual_amount?: string | null;
+  loss_reason?: string | null;
+  transitions?: {from: string | null; stage: string; at: string; actor: string; reason: string | null}[] | null;
   id: string;
   version: number;
   kind?: string;

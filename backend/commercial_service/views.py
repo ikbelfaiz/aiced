@@ -7,7 +7,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.client_admission import scope_fence
-from commercial.contracts import OpportunityInput
+from commercial.contracts import OpportunityInput, PROGRESS_FIELDS
+from commercial.lifecycle import apply_change
 from commercial_store.models import Opportunity, PartyRef, ActorRef
 from .access import principal, authorize
 from .gate import admit
@@ -34,6 +35,7 @@ class OpportunityOutput(serializers.ModelSerializer):
             "due_date",
             "version",
             "updated_at",
+            *PROGRESS_FIELDS,
         ]
 
 
@@ -87,14 +89,13 @@ class OpportunitiesView(APIView):
             )
             if values.pop("version", None) != item.version:
                 raise Conflict()
-            for key, value in values.items():
-                setattr(item, key, value)
             item.version += 1
-            item.save()
         else:
             if "version" in values:
                 raise ValidationError("Version interdite \u00e0 la cr\u00e9ation.")
-            item = Opportunity.objects.create(party=reference, author=author, **values)
+            item = Opportunity(party=reference, author=author)
+        apply_change(item, values, actor)
+        item.save()
         if (
             record(
                 "clients.opportunities_saved",

@@ -1,4 +1,5 @@
 import uuid
+from commercial.progress import OpportunityProgress
 from django.conf import settings
 from django.db import models
 from django.db.models.functions import Length
@@ -240,7 +241,7 @@ class Appointment(models.Model):
         constraints=[models.CheckConstraint(condition=models.Q(ends_at__gt=models.F('starts_at')),name='appointment_positive_duration'),models.CheckConstraint(condition=models.Q(kind__in=['call','email','meeting','visit']),name='appointment_kind_valid')]
 
 
-class Opportunity(models.Model):
+class Opportunity(OpportunityProgress):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     party = models.ForeignKey(Party, on_delete=models.PROTECT, related_name='opportunities')
     title = models.CharField(max_length=160)

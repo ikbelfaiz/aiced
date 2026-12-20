@@ -1,5 +1,10 @@
 # Questions ouvertes et décisions provisoires
 
+## B03 — Pipeline Q09
+
+- Confirmer le catalogue des types, les règles de réaffectation et de réouverture après perte. B03 utilise un type libre, le créateur comme responsable initial et une reprise manuelle par un éditeur autorisé.
+- Valider avec le domaine A la provenance, la référence unique, la date effective et la disponibilité du montant réalisé pour chaque preuve C2. Sans ce flux, la concrétisation manuelle reste bloquée. Définir le traitement des anciens gains sans justificatif et des dates historiques manquantes.
+
 ## B02 — Qualification commerciale Q08
 
 - Confirmer les transitions, les motifs de réouverture et les justificatifs de conversion. B02 propose une conversion manuelle depuis Qualifié, y compris pour les anciens dossiers qualifiés. Le dossier reste dans les prospects. Quel événement autorise son passage au répertoire clients et qui vérifie son identité ?

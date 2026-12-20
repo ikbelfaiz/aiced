@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from audit.services import record
 from .contracts import OpportunityInput
+from .lifecycle import apply_change
 
 
 @transaction.atomic
@@ -28,16 +29,15 @@ def save_opportunity(actor, party_id, data, activity_id=None, request=None):
             Opportunity.objects.select_for_update(), pk=activity_id, party=party
         )
         check_version(item, values)
-        for key, value in values.items():
-            setattr(item, key, value)
         item.version += 1
-        item.save()
     else:
         if "version" in values:
             raise serializers.ValidationError(
                 "Version interdite \u00e0 la cr\u00e9ation."
             )
-        item = Opportunity.objects.create(party=party, author=actor, **values)
+        item = Opportunity(party=party, author=actor)
+    apply_change(item, values, actor)
+    item.save()
     record(
         "clients.opportunities_saved",
         actor=actor,

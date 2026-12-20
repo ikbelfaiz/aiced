@@ -1,10 +1,12 @@
 from uuid import UUID,uuid4
+from decimal import Decimal
 from unittest.mock import patch
 from django.test import SimpleTestCase
 from commercial_service.access import Actor
 from commercial_service.pipeline import scope_parties
 from internal_api.client import ServiceUnavailable
 from commercial_service.pipeline import scan,remaining,database_fail_closed
+from commercial.pipeline_contract import PipelineFilters
 from types import SimpleNamespace
 from time import monotonic
 from django.db import OperationalError
@@ -39,12 +41,21 @@ class PipelineTrustTests(SimpleTestCase):
 
 
 class PipelineStreamTests(SimpleTestCase):
+    def test_invalid_intervals_rejected_and_single_day_allowed(self):
+        for values in [{"date_from":"2026-03-02","date_to":"2026-03-01"},
+                       {"date_basis":"updated_at"}, {"stage":"unknown"}]:
+            self.assertFalse(PipelineFilters(data=values).is_valid())
+        same_day = PipelineFilters(data={"date_from":"2026-03-02","date_to":"2026-03-02"})
+        self.assertTrue(same_day.is_valid())
+
     def stream(self,n):
         class Stream:
             def iterator(self,chunk_size):
                 assert chunk_size==500
                 for i in range(n):
-                    yield SimpleNamespace(id=i,party_id=UUID(int=i+1),status=['open','won','lost'][i%3],pipeline_text_match=i%2==0)
+                    yield SimpleNamespace(id=i,party_id=UUID(int=i+1),status=['open','won','lost'][i%3],
+                                          amount=Decimal("1.001") if i%2 else Decimal("9999.999"),
+                                          actual_amount=None, pipeline_text_match=i%2==0)
         return Stream()
 
     def scope(self,actor,ids,deadline,scope_state=None,**kwargs):
@@ -53,7 +64,9 @@ class PipelineStreamTests(SimpleTestCase):
 
     def test_ten_thousand_visibility_before_counts_and_deep_pagination(self):
         with patch('commercial_service.pipeline.scope_parties',side_effect=self.scope) as scope:
-            count,counts,rows=scan(None,self.stream(10000),{'page':100,'page_size':50},monotonic()+12)
+            count,counts,rows,amounts=scan(None,self.stream(10000),{'page':100,'page_size':50},monotonic()+12)
+        self.assertEqual(sum(Decimal(v["estimated"]) for v in amounts.values()), Decimal("5005.000"))
+        self.assertTrue(all(v["actual"] is None for v in amounts.values()))
         self.assertEqual(count,5000)
         self.assertEqual(sum(counts.values()),5000)
         self.assertEqual([r.id for r in rows],list(range(9901,10000,2)))
@@ -61,7 +74,7 @@ class PipelineStreamTests(SimpleTestCase):
 
     def test_search_status_counts_and_no_partial_result_on_timeout(self):
         with patch('commercial_service.pipeline.scope_parties',side_effect=self.scope):
-            count,counts,rows=scan(None,self.stream(1001),{'search':'match','status':'won','page_size':50},monotonic()+12)
+            count,counts,rows,amounts=scan(None,self.stream(1001),{'search':'match','status':'won','page_size':50},monotonic()+12)
             self.assertEqual(count,counts['won'])
             self.assertEqual(sum(counts.values()),500)
             self.assertTrue(all(r.status=='won' for r in rows))

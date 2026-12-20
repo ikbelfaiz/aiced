@@ -3,6 +3,10 @@
 from rest_framework import serializers
 from core.serializers import StrictSerializer
 
+STAGES = ("identified", "qualified", "proposal", "negotiation", "pending", "won", "lost")
+PROGRESS_FIELDS = ("stage", "opportunity_type", "next_action", "owner_name", "created_on",
+                   "closed_on", "actual_amount", "loss_reason", "transitions")
+
 
 class OpportunityInput(StrictSerializer):
     version = serializers.IntegerField(min_value=1, required=False)
@@ -12,5 +16,10 @@ class OpportunityInput(StrictSerializer):
         max_digits=18, decimal_places=3, min_value=0, allow_null=True, default=None
     )
     currency = serializers.ChoiceField(choices=["TND"], default="TND")
-    status = serializers.ChoiceField(choices=["open", "won", "lost"], default="open")
+    status = serializers.ChoiceField(choices=["open", "won", "lost"], required=False)
     due_date = serializers.DateField(allow_null=True, default=None)
+    stage = serializers.ChoiceField(choices=STAGES, required=False)
+    opportunity_type = serializers.CharField(max_length=120, allow_blank=True, required=False)
+    next_action = serializers.CharField(max_length=160, allow_blank=True, required=False)
+    loss_reason = serializers.CharField(max_length=500, allow_blank=True, required=False)
+    assign_to_me = serializers.BooleanField(required=False)

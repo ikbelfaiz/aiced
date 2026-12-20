@@ -12,6 +12,14 @@ These are proposed information exchanges for planning and synthetic tests. They 
 | C4 · Scheduled work | A compliance → B Agenda, B → A source workflow | Opaque task reference, permitted display label, owner, due time, version and source status. Source controls completion. | Duplicate reminders create one task. A calendar action cannot approve a KYC review or expose investigation notes. |
 | C5 · Campaign audience | A segmentation → B campaigns | Scoped party references, selection time and segment version. B rechecks communication preferences and eligibility. | Two matching accounts yield one eligible member. A revoked or excluded party is omitted. |
 
+## B03 · Opportunity contract
+
+The existing party opportunity POST and versioned PATCH accept `stage`, `opportunity_type`, `next_action`, `loss_reason` and `assign_to_me`. The open stages are `identified`, `qualified`, `proposal`, `negotiation` and `pending`. A transition to `lost` requires a reason. Existing `open`, `won` and `lost` status groups remain. Manual wins and conflicting stage/status pairs are rejected. Detail and list responses include stage history. No source write or score is involved.
+
+The pipeline accepts `stage`, `date_basis` (created_on or closed_on), `date_from` and `date_to`. Closing mode includes only dated closures. The `amounts` object follows the existing status counts across pages. Decimal strings retain three places. A null total means no known amounts. Check estimated_count and actual_count for partial coverage.
+
+C2 remains proposed. Only a future authorized, provenance-verified producer may submit trusted evidence internally. It must scope and lock the matching opportunity, save and audit atomically and handle replay and conflicting references. No evidence input is exposed to browser callers.
+
 ## B02 · Local CRM contract
 
 The existing prospect PATCH requires the current version. Transition to `qualified` requires a structured `assessment` with `contact_established`, `need`, `capacity`, `authority` and optional `notes`, plus a dated next action on the prospect. Older callers setting only the status must update. The same validation applies to qualified creation. Existing status codes remain readable. `converted` records a local commercial outcome only. Do not count it as evidence of acquisition, a completed order or a won opportunity.

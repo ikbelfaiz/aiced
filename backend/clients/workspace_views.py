@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.pagination import PageNumberPagination
 from drf_spectacular.types import OpenApiTypes
 from .models import Interaction, Opportunity
+from commercial.contracts import PROGRESS_FIELDS
 from .serializers import PartySerializer
 from .workspace import (
     accessible,
@@ -49,6 +50,7 @@ class OpportunityOutput(serializers.ModelSerializer):
             "due_date",
             "version",
             "updated_at",
+            *PROGRESS_FIELDS,
         ]
 
 

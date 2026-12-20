@@ -4,6 +4,16 @@ Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) a
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
 
+## B03 update · 2026-12-20
+
+Q09 adds stage history, opportunity type, next action, commercial ownership, expected and actual dates, a required loss reason and separate estimated and realized amounts. The creator initially owns the opportunity. Authorized editors may assign it to themselves. This changes no access rights. Unknown legacy values stay empty. Closing dates are set on loss or supplied by verified completion. No automatic follow-up changes.
+
+Commercial and compatibility writes share `backend/commercial/lifecycle.py`. The pipeline in O computes exact TND totals on authorized matches before the status filter and pagination, with counts of known amounts. Date filters are inclusive and use Tunis business dates. The UI uses `frontend/src/features/opportunities/stages.ts` and the existing C workspace. The internal completion preparation function has synthetic tests only. Public edits cannot mark a win or set actual amounts. Production reconciliation awaits C2.
+
+The two deployment modes use `backend/commercial_store/migrations/0004_pipeline.py`, `backend/clients/migrations/0014_pipeline.py` and the client merge migration `backend/iam_consumer/client_migrations/0016_pipeline.py`. Keep both table shapes aligned for `scripts/s6_database.py`. Back up PostgreSQL before migration. Roll back application code first and retain additive columns to preserve history. The full reverse cutover was not rehearsed.
+
+Verification passed for 122 Django client, contract and architecture tests, 19 Commercial tests, frontend build and type checking, and 13 Chromium tests across navigation, prospects and pipeline using the isolated four-service stack and synthetic fixtures. Navigation tests mock API responses. The existing local stack was backed up and upgraded on port 5187. Health, migration plans, compiled bundle, anonymous denial and unchanged party, prospect, revision and opportunity counts were checked there. Authenticated workflow tests ran on the isolated stack.
+
 ## B02 update · 2026-12-20
 
 Q08 now has a structured commercial assessment, explicit outcomes, local conversion, version checks and scoped history. Existing rows keep their status and action. History starts with the first recorded revision. No historical assessment is inferred. The existing opportunity editor remains available via the prospect workspace. No score, KYC decision, account creation, identity merge or CARTHAGO write occurs.
@@ -59,7 +69,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | Q06 DC | Missing | G/P. Model actual commitments, due cohort, statuses, effective renewals and linked follow-ups. No automatic CEA schedule. | Product commitments, Q10 |
 | Q07 DC | Partial | D/H. Date ranges and daily activity exist. Standardize Tunis presets, Monday start, historical opening population, period-end stocks, freshness and N/A. Current worklists cannot reconstruct past states. | Dated facts and historical assignments |
 | Q08 DC | Partial | P/C. B02 verified local assessment, lifecycle, history and existing opportunity creation. Conversion is a commercial status only. | Confirm transition rules and client identity handoff |
-| Q09 DC | Partial | O. Multiple opportunities, one estimated decimal amount, due date and open/won/lost counts. Add seven stages, type, accountable owner, actuals, evidence, next action, loss reason, transitions, creation/closure date filters and totals. | Outcome evidence and legacy state mapping |
+| Q09 DC | Partial | O. B03 covers the manual workflow, history, date views and totals. Verified completion is gated. Existing broad outcomes remain readable. | Approved C2 producer and historical evidence |
 | Q10 DC | Partial | P/D. Worklist derives dates from prospects. Add objective-linked tasks, attempts, rescheduling, deduplication and reasoned closure history. Preserve unrelated alerts. | Stable links to Q06, Q08–Q12 and §6 |
 | Q11 DC | Partial | G. Week/month modes and day selection exist. Complete daily and team views, source links, internal meetings, rescheduling across origins and historic completion with downstream updates. Keep undated alerts separate. | Q27, Q10, source-specific events |
 | Q12 DC | Partial | H/G. Visit notes lack structured needs, outcomes, products, attachments, ownership and linked completion. Support unscheduled visits, prefill, revision history, optional follow-up/opportunity and completed-only metrics. | Report template, Q09–Q11 |

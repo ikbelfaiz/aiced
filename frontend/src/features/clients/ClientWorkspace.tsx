@@ -16,6 +16,7 @@ import { DataEditor, type Field } from "../../components/DataEditor";
 import { workspaceApi, type Activity } from "../../lib/workspace-api";
 import { useAuth } from "../auth/AuthProvider";
 import { request } from '../../lib/api';
+import { calendarDay, stageLabel, stages } from "../opportunities/stages";
 
 const date = (value?: string | null) =>
   value
@@ -119,6 +120,8 @@ function ClientWorkspacePage({ id }: { id: string }) {
         "workspace",
         "interactions",
         "opportunities",
+        "opportunity-pipeline",
+        "activity-pipeline",
         "workspace-accounts",
         "workspace-operational-accounts",
         "clients",
@@ -202,24 +205,27 @@ function ClientWorkspacePage({ id }: { id: string }) {
                   {item.notes || "Aucune note"}
                 </p>
                 {category === "opportunities" && (
-                  <p>
-                    <Badge>
-                      {
-                        (
-                          {
-                            open: "Ouverte",
-                            won: "Gagnée",
-                            lost: "Perdue",
-                          } as Record<string, string>
-                        )[item.status!]
-                      }
-                    </Badge>{" "}
+                  <div className="opportunity-progress">
+                    <Badge tone={item.status === "won" ? "green" : "blue"}>{stageLabel(item.stage, item.status)}</Badge>{" "}
                     <strong>
                       {item.amount === null
                         ? "Montant non renseigné"
                         : `${item.amount} ${item.currency} · estimation commerciale AICED`}
                     </strong>
-                  </p>
+                    <p>{item.opportunity_type || "Type non renseigné"} · Responsable : {item.owner_name || "Non affecté"}</p>
+                    <p>Création : {calendarDay(item.created_on)} · Échéance : {calendarDay(item.due_date)}</p>
+                    {item.closed_on && <p>Clôture : {calendarDay(item.closed_on)}</p>}
+                    {item.status === "won" && <p>Montant réalisé : {item.actual_amount ? item.actual_amount + " TND" : "Non renseigné"}</p>}
+                    {item.loss_reason && <p>Motif de perte : {item.loss_reason}</p>}
+                    {item.next_action && <p>Prochaine action : {item.next_action}</p>}
+                    {!!item.transitions?.length && <details>
+                      <summary>Historique des étapes</summary>
+                      <ol>{item.transitions.map((entry, index) => (
+                        <li key={index}>{date(entry.at)} · {entry.actor} · {entry.from && stageLabel(entry.from) + " → "}
+                          {stageLabel(entry.stage)}{entry.reason && " · " + entry.reason}</li>
+                      ))}</ol>
+                    </details>}
+                  </div>
                 )}
                 <small className="muted">Source : AICED</small>
               </div>
@@ -385,29 +391,40 @@ function ClientWorkspacePage({ id }: { id: string }) {
     };
   }
   if (editor?.section === "opportunities") {
+    const existing = editor.item;
+    const options = Object.entries(stages)
+      .filter(([key]) => existing?.status === "won" ? key === "won" : key !== "won")
+      .map(([value, label]) => ({ value, label }));
+    if (existing && !existing.stage) options.unshift({value: "", label: stageLabel(null, existing.status)});
     fields = [
       { name: "title", label: "Intitulé", required: true },
+      { name: "opportunity_type", label: "Type d’opportunité", maxLength: 120 },
       {
         name: "amount",
         label: "Estimation commerciale en TND (facultatif)",
         type: "number",
       },
       {
-        name: "status",
-        label: "État commercial",
-        options: [
-          { value: "open", label: "Ouverte" },
-          { value: "won", label: "Gagnée" },
-          { value: "lost", label: "Perdue" },
-        ],
+        name: "stage",
+        label: "Étape commerciale",
+        options,
       },
+      { name: "loss_reason", label: "Motif de perte (si perdue)", maxLength: 500 },
+      { name: "next_action", label: "Prochaine action" },
       { name: "due_date", label: "Échéance", type: "date" },
       { name: "notes", label: "Notes commerciales", type: "textarea" },
     ];
+    if (existing) fields.push({name: "assignment", label: "Responsable", options: [
+      {value: "keep", label: existing.owner_name || "Non affecté"},
+      {value: "me", label: "Me l’affecter"},
+    ]});
     initial = {
       title: editor.item?.title ?? "",
       amount: editor.item?.amount ?? "",
-      status: editor.item?.status ?? "open",
+      stage: existing ? existing.stage ?? "" : "identified",
+      next_action: existing?.next_action ?? "",
+      opportunity_type: existing?.opportunity_type ?? "",
+      loss_reason: existing?.loss_reason ?? "",
       due_date: editor.item?.due_date ?? "",
       notes: editor.item?.notes ?? "",
     };
@@ -687,6 +704,9 @@ function ClientWorkspacePage({ id }: { id: string }) {
                     : "Ajouter une opportunité"
           }
           fields={fields}
+          description={editor.section === "opportunities"
+            ? "La concrétisation exige une preuve vérifiée. Utilisez « En attente de concrétisation » jusqu’au rapprochement. Le créateur est responsable par défaut."
+            : undefined}
           initial={initial}
           close={() => setEditor(null)}
           save={async (values) => {
@@ -703,6 +723,10 @@ function ClientWorkspacePage({ id }: { id: string }) {
                 ).toISOString();
               else {
                 payload.amount = values.amount || null;
+                if (!values.stage) delete payload.stage;
+                delete payload.assignment;
+                if (values.assignment === "me") payload.assign_to_me = true;
+                if (values.stage !== "lost" && values.stage) delete payload.loss_reason;
                 payload.due_date = values.due_date || null;
                 payload.currency = "TND";
               }
