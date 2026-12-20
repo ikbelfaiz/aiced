@@ -7,6 +7,8 @@ import { request, mutate } from "../../lib/api";
 import { useAuth } from "../auth/AuthProvider";
 import { Badge, Button, Dialog, StatePanel } from "../../components/ui";
 import { DataEditor, type Field } from "../../components/DataEditor";
+import { statuses } from "./statuses";
+import { ProspectHistory } from "./ProspectHistory";
 
 const prospect = z.object({
   id: z.string(),
@@ -26,22 +28,32 @@ const resultSchema = z.object({
   results: z.array(prospect),
 });
 type Prospect = z.infer<typeof prospect>;
-const statuses = [
-  { value: "contact", label: "À contacter" },
-  { value: "qualified", label: "Qualifié" },
-  { value: "discussion", label: "En discussion" },
-  { value: "follow_up", label: "À relancer" },
-  { value: "closed", label: "Clos" },
-];
-const qualification: Field[] = [
+const editableStatuses = (current?: string) => statuses.filter(({ value }) =>
+  value === current || ["new", "contacted", "abandoned", "disqualified"].includes(value) ||
+  (value === "converted" && current === "qualified")
+);
+const contactFields: Field[] = [
   { name: "source", label: "Source du contact", maxLength: 120 },
-  { name: "status", label: "Statut", options: statuses },
   { name: "next_action", label: "Prochaine action", maxLength: 160 },
   {
     name: "next_action_date",
     label: "Date de la prochaine action",
     type: "date",
   },
+];
+const assessmentFields: Field[] = [
+  { name: "contact", label: "Contact établi", required: true, options: [
+    {value: "", label: "Sélectionner"}, {value: "yes", label: "Oui"}, {value: "no", label: "Non"},
+  ] },
+  { name: "need", label: "Besoin financier ou produit recherché", required: true, maxLength: 500 },
+  { name: "capacity", label: "Capacité financière estimée", required: true },
+  { name: "authority", label: "Pouvoir de décision", required: true },
+  { name: "status", label: "Résultat de l’évaluation", required: true, options: [
+    { value: "", label: "Sélectionner" },
+    ...statuses.filter(s => ["contacted", "qualified", "abandoned", "disqualified"].includes(s.value)),
+  ] },
+  ...contactFields.slice(1),
+  { name: "notes", label: "Observations (facultatif)", type: "textarea", maxLength: 1000 },
 ];
 const displayDate = (value: string | null | undefined) =>
   value
@@ -64,6 +76,8 @@ export function ProspectsPage() {
   }
   const [editing, setEditing] = useState<Prospect | null>(null),
     [creating, setCreating] = useState(false);
+  const [qualifying, setQualifying] = useState<Prospect | null>(null);
+  const [history, setHistory] = useState<Prospect | null>(null);
   const allowed = auth.can("prospects.view") && auth.can("clients.view");
   const query = useQuery({
     queryKey: ["prospects", auth.identity?.session.id, search, status, page],
@@ -85,7 +99,10 @@ export function ProspectsPage() {
       ),
     enabled: allowed && creating,
   });
-  const refresh = () => cache.invalidateQueries({ queryKey: ["prospects"] });
+  const refresh = () => Promise.all(
+    ["prospects", "prospect-history", "prospect-followups", "activity-report", "managerial-report"]
+      .map(key => cache.invalidateQueries({ queryKey: [key] })),
+  );
   if (!allowed)
     return (
       <StatePanel kind="denied" title="Accès aux prospects non autorisé">
@@ -122,7 +139,7 @@ export function ProspectsPage() {
           <small>Périmètre et filtres autorisés</small>
         </article>
         {[
-          ["Qualification", "Statut manuel"],
+          ["Qualification", "Évaluation commerciale"],
           ["Prochaine action", "Planification AICED"],
           ["Conversion en clients", "Non calculée"],
         ].map(([label, value]) => (
@@ -260,16 +277,18 @@ export function ProspectsPage() {
                     </td>
                     <td>
                       {row.can_edit && (
-                        <Button variant="text" onClick={() => setEditing(row)}>
-                          Qualifier
-                        </Button>
+                        <>
+                          <Button variant="text" onClick={() => setQualifying(row)}>Qualifier</Button>
+                          <Button variant="text" onClick={() => setEditing(row)}>Modifier</Button>
+                          <Button variant="text" onClick={() => setHistory(row)}>Historique</Button>
+                        </>
                       )}
-                      <Link
+                      {auth.can("opportunities.view") && <Link
                         className="text-link"
                         to={`/clients/${row.id}?onglet=opportunities`}
                       >
-                        Opportunités
-                      </Link>
+                        Opportunités →
+                      </Link>}
                     </td>
                   </tr>
                 ))}
@@ -300,10 +319,31 @@ export function ProspectsPage() {
         Données commerciales AICED · Carthago non connecté. Aucun encours ni
         rapprochement automatique.
       </p>
+      {history && <ProspectHistory prospect={history} close={() => setHistory(null)} />}
+      {qualifying && (
+        <DataEditor
+          title={`Qualifier · ${qualifying.display_name}`}
+          description="Évaluation commerciale uniquement, sans validation KYC ni conseil en investissement. Pour qualifier, précisez la prochaine action et sa date."
+          fields={assessmentFields}
+          initial={{ next_action: qualifying.next_action, next_action_date: qualifying.next_action_date ?? "" }}
+          close={() => setQualifying(null)}
+          save={async values => {
+            const { status, contact, need, capacity, authority, notes, next_action, next_action_date } = values;
+            if (status === "qualified" && (!next_action.trim() || !next_action_date))
+              throw new Error("Indiquez la prochaine action et sa date.");
+            await mutate(`/api/prospects/${qualifying.id}/`, {
+              version: qualifying.version, status, next_action, next_action_date: next_action_date || null,
+              assessment: { contact_established: contact === "yes", need, capacity, authority, notes },
+            }, "PATCH");
+            await refresh();
+          }}
+        />
+      )}
       {editing && (
         <DataEditor
-          title="Qualifier le prospect"
-          fields={qualification}
+          title="Modifier le prospect"
+          description="Utilisez Qualifier pour enregistrer une évaluation. Le statut Converti est commercial et ne crée aucun client ni compte dans CARTHAGO."
+          fields={[{ name: "status", label: "Statut", options: editableStatuses(editing.status) }, ...contactFields]}
           initial={{
             source: editing.source,
             status: editing.status,
@@ -384,7 +424,8 @@ export function ProspectsPage() {
                 label: "Raison sociale (personne morale)",
                 maxLength: 200,
               },
-              ...qualification,
+              { name: "status", label: "Statut", options: editableStatuses() },
+              ...contactFields,
             ]}
             close={() => setCreating(false)}
             save={async (values) => {

@@ -12,6 +12,12 @@ These are proposed information exchanges for planning and synthetic tests. They 
 | C4 · Scheduled work | A compliance → B Agenda, B → A source workflow | Opaque task reference, permitted display label, owner, due time, version and source status. Source controls completion. | Duplicate reminders create one task. A calendar action cannot approve a KYC review or expose investigation notes. |
 | C5 · Campaign audience | A segmentation → B campaigns | Scoped party references, selection time and segment version. B rechecks communication preferences and eligibility. | Two matching accounts yield one eligible member. A revoked or excluded party is omitted. |
 
+## B02 · Local CRM contract
+
+The existing prospect PATCH requires the current version. Transition to `qualified` requires a structured `assessment` with `contact_established`, `need`, `capacity`, `authority` and optional `notes`, plus a dated next action on the prospect. Older callers setting only the status must update. The same validation applies to qualified creation. Existing status codes remain readable. `converted` records a local commercial outcome only. Do not count it as evidence of acquisition, a completed order or a won opportunity.
+
+`GET /api/prospects/{party_id}/history/` returns paginated revisions newest first. It requires client and prospect visibility plus prospect management on the object. List and ordinary detail responses exclude the assessment. See [open policy questions](open-questions.md).
+
 ## Before connecting a producer and consumer
 
 1. Record the contract ID and version, owning service, transport, typed fields, optionality, error behavior and authorization checks in the first integration PR. Review with the consumer. Reuse an existing interface when it fits.

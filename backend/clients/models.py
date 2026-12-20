@@ -27,6 +27,11 @@ class Party(models.Model):
 class Prospect(models.Model):
     """Local qualification only; never an authoritative source identity or balance."""
     class Status(models.TextChoices):
+        NEW = 'new', 'Nouveau'
+        CONTACTED = 'contacted', 'Contacté'
+        CONVERTED = 'converted', 'Converti'
+        ABANDONED = 'abandoned', 'Abandonné'
+        DISQUALIFIED = 'disqualified', 'Disqualifié'
         CONTACT = 'contact', 'À contacter'
         QUALIFIED = 'qualified', 'Qualifié'
         DISCUSSION = 'discussion', 'En discussion'
@@ -35,7 +40,7 @@ class Prospect(models.Model):
 
     party = models.OneToOneField(Party, primary_key=True, on_delete=models.PROTECT)
     source = models.CharField(max_length=120, blank=True)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.CONTACT)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.NEW)
     next_action = models.CharField(max_length=160, blank=True)
     next_action_date = models.DateField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
@@ -43,9 +48,26 @@ class Prospect(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=models.Q(status__in=['contact', 'qualified', 'discussion', 'follow_up', 'closed']), name='prospect_status_valid'),
+            models.CheckConstraint(condition=models.Q(status__in=['new', 'contacted', 'converted', 'abandoned', 'disqualified', 'contact', 'qualified', 'discussion', 'follow_up', 'closed']), name='prospect_status_valid'),
             models.CheckConstraint(condition=models.Q(next_action_date__isnull=True) | ~models.Q(next_action=''), name='prospect_action_date_requires_label'),
         ]
+
+
+class ProspectRevision(models.Model):
+    prospect = models.ForeignKey(Prospect, on_delete=models.PROTECT, related_name="revisions")
+    version = models.PositiveIntegerField()
+    actor_id = models.UUIDField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=16)
+    previous_status = models.CharField(max_length=16, blank=True)
+    source = models.CharField(max_length=120, blank=True)
+    next_action = models.CharField(max_length=160, blank=True)
+    next_action_date = models.DateField(null=True)
+    assessment = models.JSONField(null=True)
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [models.UniqueConstraint(fields=["prospect", "version"], name="prospect_revision_unique")]
 
 
 class PhysicalPerson(models.Model):

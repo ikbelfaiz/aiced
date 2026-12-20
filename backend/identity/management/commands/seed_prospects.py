@@ -48,13 +48,25 @@ class Command(BaseCommand):
             if not Prospect.objects.filter(
                 party__organization=member.organization, party__display_name=name
             ).exists():
+                qualification = {"source": source, "status": status}
+                if status == "qualified":
+                    qualification.update(
+                        assessment={
+                            "contact_established": True,
+                            "need": "Projet synthétique",
+                            "capacity": "Estimation synthétique",
+                            "authority": "Décideur synthétique",
+                        },
+                        next_action="Appel synthétique",
+                        next_action_date="2027-01-01",
+                    )
                 prospect = create_prospect(
                     member.user,
                     {
                         "organization_id": str(member.organization_id),
                         "kind": "legal",
                         "legal_name": name,
-                        "qualification": {"source": source, "status": status},
+                        "qualification": qualification,
                     },
                 )
                 prospect.party.assigned_to = member

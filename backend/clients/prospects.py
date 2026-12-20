@@ -1,5 +1,4 @@
-from identity.coordination import admit
-"""AICED prospect services and scoped HTTP views; no source writes or conversion."""
+"""Local commercial lifecycle only. No source writes or identity changes."""
 
 from django.db import transaction
 from django.db.models import Q, OuterRef, Subquery
@@ -12,15 +11,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.serializers import StrictSerializer
 from iam_consumer.compat import Organization
+from identity.coordination import admit
 from identity.policies import organization_ids, require, grants
 from .policies import client_queryset
 from audit.services import record
-from .models import Prospect, Interaction
+from .models import Prospect, ProspectRevision, Interaction
 from .pagination import ClientPagination
 from .workspace import IdentityInput, create_party, accessible, validate, check_version
 
 
+class AssessmentInput(StrictSerializer):
+    contact_established = serializers.BooleanField()
+    need = serializers.CharField(max_length=500)
+    capacity = serializers.CharField(max_length=160)
+    authority = serializers.CharField(max_length=160)
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+
 class QualificationInput(StrictSerializer):
+    assessment = AssessmentInput(required=False)
     version = serializers.IntegerField(min_value=1, required=False)
     source = serializers.CharField(max_length=120, allow_blank=True, required=False)
     status = serializers.ChoiceField(choices=Prospect.Status.choices, required=False)
@@ -34,11 +43,31 @@ class ProspectCreateInput(IdentityInput):
     qualification = QualificationInput(required=False)
 
 
-def validate_action(prospect):
+def validate_action(prospect, previous, assessment):
+    if prospect.status == Prospect.Status.CONVERTED and previous not in (
+        Prospect.Status.QUALIFIED, Prospect.Status.CONVERTED
+    ):
+        raise serializers.ValidationError("Qualifiez le prospect avant la conversion commerciale.")
+    if prospect.status == Prospect.Status.QUALIFIED:
+        if previous != Prospect.Status.QUALIFIED and not assessment:
+            raise serializers.ValidationError("Une évaluation commerciale est requise.")
+        if assessment and not (prospect.next_action and prospect.next_action_date):
+            raise serializers.ValidationError("Précisez la prochaine action et son échéance.")
     if prospect.next_action_date and not prospect.next_action:
         raise serializers.ValidationError(
             {"next_action": "Une action est requise avec sa date."}
         )
+
+
+def save_revision(prospect, actor, previous, assessment):
+    validate_action(prospect, previous, assessment)
+    prospect.save()
+    ProspectRevision.objects.create(
+        prospect=prospect, version=prospect.version, actor_id=actor.pk,
+        previous_status=previous, status=prospect.status, source=prospect.source,
+        next_action=prospect.next_action, next_action_date=prospect.next_action_date,
+        assessment=assessment,
+    )
 
 
 @transaction.atomic
@@ -55,9 +84,9 @@ def create_prospect(actor, data, request=None):
     require(actor, "prospects.view", org_id, full_scope=True)
     # Reuse the identity allowlist, transaction and mandatory client capabilities.
     party = create_party(actor, values, request)
+    assessment = qualification.pop("assessment", None)
     prospect = Prospect(party=party, **qualification)
-    validate_action(prospect)
-    prospect.save()
+    save_revision(prospect, actor, "", assessment)
     record(
         "prospects.created",
         actor=actor,
@@ -74,11 +103,12 @@ def edit_prospect(actor, party_id, data, request=None):
     prospect = get_object_or_404(Prospect.objects.select_for_update(), party=party)
     values = validate(QualificationInput, data)
     check_version(prospect, values)
+    previous = prospect.status
+    assessment = values.pop("assessment", None)
     for key, value in values.items():
         setattr(prospect, key, value)
-    validate_action(prospect)
     prospect.version += 1
-    prospect.save()
+    save_revision(prospect, actor, previous, assessment)
     record(
         "prospects.updated",
         actor=actor,
@@ -201,6 +231,34 @@ class ProspectView(APIView):
     def patch(self, request, party_id):
         prospect = edit_prospect(request.user, party_id, request.data, request)
         return Response(ProspectOutput(prospect, context={"request": request}).data)
+
+
+class RevisionOutput(serializers.ModelSerializer):
+    assessment = AssessmentInput(allow_null=True, read_only=True)
+
+    class Meta:
+        model = ProspectRevision
+        fields = ["version", "recorded_at", "previous_status", "status", "source",
+                  "next_action", "next_action_date", "assessment"]
+
+
+class RevisionPage(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = RevisionOutput(many=True)
+
+
+class ProspectHistoryView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses={200: RevisionPage})
+    def get(self, request, party_id):
+        party = accessible(request.user, party_id, "prospects.manage")
+        prospect = get_object_or_404(Prospect, party=party)
+        paginator = ClientPagination()
+        page = paginator.paginate_queryset(prospect.revisions.all(), request)
+        return paginator.get_paginated_response(RevisionOutput(page, many=True).data)
 
 
 class ProspectContextView(APIView):

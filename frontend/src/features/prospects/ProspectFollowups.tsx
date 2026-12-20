@@ -5,12 +5,12 @@ import { z } from 'zod';
 import { request } from '../../lib/api';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, StatePanel } from '../../components/ui';
+import { statusLabels as statuses } from './statuses';
 
 const schema=z.object({count:z.number(),next:z.string().nullable(),previous:z.string().nullable(),
   business_date:z.string(),business_timezone:z.string(),buckets:z.record(z.string(),z.number()),
   results:z.array(z.object({id:z.string(),display_name:z.string(),status:z.string(),next_action:z.string(),next_action_date:z.string().nullable()}))});
 const buckets:Record<string,string>={overdue:'En retard',today:'Aujourd’hui',upcoming:'À venir',unscheduled:'Sans date'};
-const statuses:Record<string,string>={contact:'À contacter',qualified:'Qualifié',discussion:'En discussion',follow_up:'À relancer',closed:'Clos'};
 const calendarDate=(value:string)=>value.split('-').reverse().join('/');
 
 export function ProspectFollowups(){

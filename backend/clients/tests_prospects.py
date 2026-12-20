@@ -45,6 +45,78 @@ class ProspectTests(TestCase):
         self.assertEqual(response.status_code, 201, response.data)
         return response.data["id"]
 
+    def assessment(self):
+        return {
+            "contact_established": True, "need": "Besoin synthétique",
+            "capacity": "Estimation synthétique", "authority": "Décideur",
+        }
+
+    def test_qualification_scope_and_no_disclosure(self):
+        pk = self.create()
+        url = f"/api/prospects/{pk}/"
+        history = url + "history/"
+        payload = dict(version=1, status="qualified", assessment=self.assessment(),
+                       next_action="Appel", next_action_date="2027-01-01")
+        self.assertEqual(self.client.patch(url, payload, format="json").status_code, 200)
+        self.assertNotIn("capacity", str(self.client.get(url).data))
+        self.assertNotIn("capacity", str(self.client.get("/api/prospects/").data))
+        for actor in [self.reader, self.it]:
+            self.login_as(actor)
+            self.assertEqual(self.client.get(history).status_code, 404)
+            self.assertEqual(self.client.patch(url, payload, format="json").status_code, 404)
+        self.login_as(self.manager)
+        RoleAssignment.objects.filter(membership=self.manager_m, role=self.prospect_role).update(scope="assigned")
+        Party.objects.filter(pk=pk).update(assigned_to=self.reader_m)
+        self.assertEqual(self.client.get(history).status_code, 404)
+        self.assertEqual(self.client.patch(url, payload, format="json").status_code, 404)
+
+    def test_read_only_prospect_access_excludes_assessment(self):
+        pk = self.create()
+        Party.objects.filter(pk=pk).update(assigned_to=self.reader_m)
+        RoleAssignment.objects.create(
+            membership=self.reader_m, scope="assigned",
+            role=fixtures.role("prospect-read-only", ["prospects.view"]),
+        )
+        self.login_as(self.reader)
+        url = f"/api/prospects/{pk}/"
+        self.assertFalse(self.client.get(url).data["can_edit"])
+        self.assertEqual(self.client.get(url + "history/").status_code, 404)
+        self.assertEqual(self.client.patch(url, {"version": 1, "status": "contacted"}, format="json").status_code, 404)
+
+    def test_legacy_edit_and_audit_rollback(self):
+        pk = self.create()
+        url = f"/api/prospects/{pk}/"
+        Prospect.objects.filter(pk=pk).update(status="discussion")
+        with patch("clients.prospects.record", side_effect=RuntimeError("Synthetic failure")):
+            with self.assertRaises(RuntimeError):
+                self.client.patch(url, {"version": 1, "status": "abandoned"}, format="json")
+        self.assertEqual(self.client.get(url + "history/").data["count"], 1)
+        self.assertEqual(self.client.get(url).data["status"], "discussion")
+        for version, status in enumerate(["contacted", "disqualified", "abandoned"], 1):
+            response = self.client.patch(url, {"version": version, "status": status}, format="json")
+            self.assertEqual(response.data["status"], status)
+        self.assertEqual(self.client.get(url + "history/?page_size=2&page=2").data["results"][0]["previous_status"], "discussion")
+
+    def test_history_validation_and_local_conversion(self):
+        pk = self.create()
+        url = f"/api/prospects/{pk}/"
+        history = url + "history/"
+        values = dict(version=1, status="qualified", next_action="Appel", next_action_date="2027-01-01")
+        for assessment in [None, {}, {**self.assessment(), "capacity": " "},
+                           {**self.assessment(), "score": 100}]:
+            self.assertEqual(self.client.patch(url, {**values, "assessment": assessment}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, values, format="json").status_code, 400)
+        values["assessment"] = self.assessment()
+        self.assertEqual(self.client.patch(url, {**values, "next_action_date": None}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, values, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(url, values, format="json").status_code, 409)
+        self.assertEqual(self.client.patch(url, dict(version=2, status="converted"), format="json").status_code, 200)
+        rows = self.client.get(history).data["results"]
+        self.assertEqual([r["status"] for r in rows], ["converted", "qualified", "contact"])
+        self.assertEqual(rows[1]["assessment"], self.assessment())
+        self.assertEqual(self.client.post(history, {}, format="json").status_code, 405)
+        self.assertTrue(self.client.get(f"/api/clients/{pk}/workspace/").data["is_prospect"])
+
     def test_vertical_slice_and_separation(self):
         accounts = FinancialAccount.objects.count()
         pk = self.create()
@@ -103,6 +175,7 @@ class ProspectTests(TestCase):
                 {
                     "version": 1,
                     "status": "qualified",
+                    "assessment": self.assessment(),
                     "next_action": "Synthetic meeting",
                     "next_action_date": "2026-11-20",
                 },

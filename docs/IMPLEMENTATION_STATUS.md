@@ -4,6 +4,14 @@ Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) a
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
 
+## B02 update · 2026-12-20
+
+Q08 now has a structured commercial assessment, explicit outcomes, local conversion, version checks and scoped history. Existing rows keep their status and action. History starts with the first recorded revision. No historical assessment is inferred. The existing opportunity editor remains available via the prospect workspace. No score, KYC decision, account creation, identity merge or CARTHAGO write occurs.
+
+Evidence includes P, `backend/clients/migrations/0013_prospect_qualification.py`, `backend/iam_consumer/client_migrations/0015_prospect_qualification.py`, `frontend/src/features/prospects/ProspectHistory.tsx`, `backend/clients/tests_prospects.py` and `frontend/e2e/prospects.spec.ts`. Deploy the client migration before serving the new code. Preserve the revision table on rollback and review new status values before any schema reversal.
+
+Isolated PostgreSQL and compatibility Django verification passed for clean migration, migration drift, 120 tests across clients, contracts and service architecture, frontend production build and 13 Chromium tests across prospects, follow-ups and navigation. Navigation uses mocked responses. The other suites use synthetic Django fixtures with selected error simulations. The four-service deployment and upgrade with existing data remain unverified. Schema generation reported six distinct serializer diagnostics in unchanged asset, SPA and import views. See [open questions](open-questions.md) for commercial policy assumptions.
+
 ## B01 update · 2026-12-20
 
 The original audit below predates B01. The French sidebar now groups the permitted commercial routes under one entry. The workspace restores the last allowed view and each tab’s applied query during the mounted session. Existing direct URLs, current access checks, operational reports, campaign drafts and the client filter shortcut remain available. Unavailable entries display “À venir”. The customer service label covers complaints, requests and suggestions.
@@ -50,7 +58,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | Q05 DC | Missing | C/D. Reconstruct eligible previously active inactive cohort, exclude closed and first-time parties, date first qualifying return and separate campaign attribution. | BR-001, closure history |
 | Q06 DC | Missing | G/P. Model actual commitments, due cohort, statuses, effective renewals and linked follow-ups. No automatic CEA schedule. | Product commitments, Q10 |
 | Q07 DC | Partial | D/H. Date ranges and daily activity exist. Standardize Tunis presets, Monday start, historical opening population, period-end stocks, freshness and N/A. Current worklists cannot reconstruct past states. | Dated facts and historical assignments |
-| Q08 DC | Partial | P/C. Manual contact, qualified, discussion, follow-up and closed states. Map to new lifecycle with structured validated assessment, conversion, abandonment, history and opportunity handoff. | Identity and conversion rules |
+| Q08 DC | Partial | P/C. B02 verified local assessment, lifecycle, history and existing opportunity creation. Conversion is a commercial status only. | Confirm transition rules and client identity handoff |
 | Q09 DC | Partial | O. Multiple opportunities, one estimated decimal amount, due date and open/won/lost counts. Add seven stages, type, accountable owner, actuals, evidence, next action, loss reason, transitions, creation/closure date filters and totals. | Outcome evidence and legacy state mapping |
 | Q10 DC | Partial | P/D. Worklist derives dates from prospects. Add objective-linked tasks, attempts, rescheduling, deduplication and reasoned closure history. Preserve unrelated alerts. | Stable links to Q06, Q08–Q12 and §6 |
 | Q11 DC | Partial | G. Week/month modes and day selection exist. Complete daily and team views, source links, internal meetings, rescheduling across origins and historic completion with downstream updates. Keep undated alerts separate. | Q27, Q10, source-specific events |

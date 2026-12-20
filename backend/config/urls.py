@@ -13,7 +13,7 @@ from identity.views import (CsrfView, LoginView, LogoutView, AccessView, UserLis
 from clients.views import ClientListView, ClientDetailView, CRMUpdateView, AccountListView, OperationalAccountListView
 from audit.views import AuditListView
 from clients.history import InteractionHistoryView
-from clients.prospects import ProspectsView, ProspectView, ProspectContextView
+from clients.prospects import ProspectsView, ProspectView, ProspectContextView, ProspectHistoryView
 from clients.workspace_views import WorkspaceView, CreatePartyView, IdentityEditView, ProfileView, ActivityView, OpportunitiesView, ClientContextView, InteractionDetailView, OpportunityDetailView
 from clients.quality import ClientQualityView
 from clients.reporting import CommercialActivityView
@@ -81,6 +81,7 @@ urlpatterns = [
 ]
 from clients.source_mapping import SourceMappingPreviewView
 urlpatterns += [path('api/clients/<uuid:party_id>/source-mapping-preview/', SourceMappingPreviewView.as_view())]
+urlpatterns += [path('api/prospects/<uuid:party_id>/history/', ProspectHistoryView.as_view())]
 from clients.synthetic_imports import SyntheticImportSyncView, SyntheticImportDetailView, SyntheticJobStatusView
 urlpatterns += [path('api/clients/synthetic-import-sync/', SyntheticImportSyncView.as_view())]
 urlpatterns += [path('api/clients/<uuid:party_id>/synthetic-import/', SyntheticImportDetailView.as_view())]

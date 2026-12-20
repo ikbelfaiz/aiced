@@ -29,6 +29,7 @@ def table_owner(table):
         "clients_externalidentity",
         "clients_financialaccount",
         "clients_prospect",
+        "clients_prospectrevision",
         "clients_interaction",
         "clients_appointment",
         "clients_syntheticimportprojection",

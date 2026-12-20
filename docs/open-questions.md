@@ -1,5 +1,11 @@
 # Questions ouvertes et décisions provisoires
 
+## B02 — Qualification commerciale Q08
+
+- Confirmer les transitions, les motifs de réouverture et les justificatifs de conversion. B02 propose une conversion manuelle depuis Qualifié, y compris pour les anciens dossiers qualifiés. Le dossier reste dans les prospects. Quel événement autorise son passage au répertoire clients et qui vérifie son identité ?
+- Valider la saisie descriptive de la capacité, les réponses acceptables et les champs obligatoires par résultat. L’évaluation enregistre la réponse au contact, le besoin ou produit, la capacité et le pouvoir de décision. Le résultat Qualifié exige aussi une action datée. Aucun seuil automatique.
+- Confirmer les lecteurs habilités et la durée de conservation de l’historique. B02 limite son accès aux gestionnaires du prospect dans leur périmètre.
+
 ## Inscription — décision du 22 novembre 2026
 
 - Décision utilisateur : demande de compte, puis accord du responsable avant activation.

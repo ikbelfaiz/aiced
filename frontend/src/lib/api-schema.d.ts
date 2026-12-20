@@ -740,6 +740,22 @@ export interface paths {
         patch: operations["prospects_partial_update"];
         trace?: never;
     };
+    "/api/prospects/{party_id}/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["api_prospects_history_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/prospects/context/": {
         parameters: {
             query?: never;
@@ -1379,7 +1395,33 @@ export interface components {
             profession?: string;
             sector?: string;
         };
+        AssessmentInput: {
+            contact_established: boolean;
+            need: string;
+            capacity: string;
+            authority: string;
+            notes?: string;
+        };
+        RevisionOutput: {
+            version: number;
+            /** Format: date-time */
+            readonly recorded_at: string;
+            previous_status?: string;
+            status: string;
+            source?: string;
+            next_action?: string;
+            /** Format: date */
+            next_action_date?: string | null;
+            readonly assessment: components["schemas"]["AssessmentInput"] | null;
+        };
+        RevisionPage: {
+            count: number;
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["RevisionOutput"][];
+        };
         PatchedQualificationInput: {
+            assessment?: components["schemas"]["AssessmentInput"];
             version?: number;
             source?: string;
             status?: components["schemas"]["ProspectStatusEnum"];
@@ -1498,7 +1540,7 @@ export interface components {
          *     * `closed` - Clos
          * @enum {string}
          */
-        ProspectStatusEnum: "contact" | "qualified" | "discussion" | "follow_up" | "closed";
+        ProspectStatusEnum: "new" | "contacted" | "converted" | "abandoned" | "disqualified" | "contact" | "qualified" | "discussion" | "follow_up" | "closed";
         ProvenanceOutput: {
             identity_source: string;
             crm_source: string;
@@ -1511,6 +1553,7 @@ export interface components {
             skip_rejected: boolean;
         };
         QualificationInput: {
+            assessment?: components["schemas"]["AssessmentInput"];
             version?: number;
             source?: string;
             status?: components["schemas"]["ProspectStatusEnum"];
@@ -3501,6 +3544,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProspectOutput"];
+                };
+            };
+        };
+    };
+    api_prospects_history_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisionPage"];
                 };
             };
         };

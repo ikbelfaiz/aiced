@@ -196,7 +196,10 @@ class ConsumerContractChecks(SecurityFixtures):
         self.assertEqual(
             self.client.patch(
                 f"/api/prospects/{pk}/",
-                {"version": 1, "status": "qualified"},
+                {"version": 1, "status": "qualified", "next_action": "Appel",
+                 "next_action_date": "2027-01-01",
+                 "assessment": {"contact_established": True, "need": "Test",
+                                "capacity": "Test", "authority": "Test"}},
                 format="json",
             ).status_code,
             200,

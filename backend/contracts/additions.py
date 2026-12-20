@@ -7,6 +7,8 @@ ADDITIONAL_ROUTES += [{'path':'/api/clients/managerial-report/','methods':['GET'
 ADDITIONAL_ROUTES += [{'path':'/api/clients/<uuid:party_id>/source-mapping-preview/','methods':['GET']}]
 
 
+ADDITIONAL_ROUTES += [{'path':'/api/prospects/<uuid:party_id>/history/','methods':['GET']}]
+
 def expected_public_routes(baseline):
     """Ordered Django routes including registration, import jobs and the web UI."""
     routes = [

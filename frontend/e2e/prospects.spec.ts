@@ -31,7 +31,13 @@ test("Prospects vertical slice persists qualification, interaction and opportuni
   await page.getByLabel("Rechercher un prospect", { exact: true }).fill(name);
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("button", { name: "Qualifier", exact: true }).click();
-  await page.getByLabel("Statut", { exact: true }).selectOption("qualified");
+  await page.getByLabel("Contact établi").selectOption("yes");
+  await page.getByLabel("Besoin financier ou produit recherché").fill("Projet synthétique");
+  await page.getByLabel("Capacité financière estimée").fill("Estimation synthétique");
+  await page.getByLabel("Pouvoir de décision").fill("Décideur");
+  await page.getByLabel("Résultat de l’évaluation").selectOption("qualified");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("prochaine action");
   await page
     .getByLabel("Prochaine action", { exact: true })
     .fill("Rendez-vous synthétique");
@@ -39,6 +45,9 @@ test("Prospects vertical slice persists qualification, interaction and opportuni
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("tbody")).toContainText("Qualifié");
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Projet synthétique");
+  await page.keyboard.press("Escape");
   await page
     .getByRole("link", { name: `SYNTHÉTIQUE ${name}`, exact: true })
     .click();
@@ -80,6 +89,14 @@ test("Prospects vertical slice persists qualification, interaction and opportuni
   await page.getByLabel("Rechercher un prospect", { exact: true }).fill(name);
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator("tbody")).toContainText("01/01/2026");
+  await page.getByRole("button", { name: "Modifier", exact: true }).click();
+  await page.getByLabel("Statut", { exact: true }).selectOption("converted");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.locator("tbody")).toContainText("Converti");
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Qualifié → Converti");
+  await expect(page.getByRole("dialog")).toContainText("Projet synthétique");
+  await page.keyboard.press("Escape");
   await page.getByRole('heading', {name:'Prospects', exact:true}).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({

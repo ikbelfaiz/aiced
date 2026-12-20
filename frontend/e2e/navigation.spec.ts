@@ -143,7 +143,10 @@ test("Browser Back restores submitted search fields on the same route", async ({
     await search.fill("Bravo");
     await search.press("Enter");
     await expect(page).toHaveURL(/search=Bravo/);
+    // Wait for React Router to commit the submitted filter before leaving the view.
+    await expect(page.locator(".commercial-tabs [aria-current=page]")).toHaveAttribute("href", path + "?search=Bravo");
     await page.goBack();
+    await expect(page).toHaveURL(/search=Alpha/);
     await expect(search).toHaveValue("Alpha");
   }
 });
