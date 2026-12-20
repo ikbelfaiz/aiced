@@ -1,5 +1,7 @@
 # Conventions AICED
 
+- Pour le travail à deux, lire [le plan par domaine](docs/TEAM_WORKPLAN.md) après la référence obligatoire. Identifier le domaine A ou B et les fichiers partagés avant de coder. Respecter les responsabilités, contrats et règles de migration liés au plan. Isoler les modifications communes dans une petite demande de fusion et prévenir l’autre domaine de tout changement de contrat.
+
 - Tout agent de développement doit lire intégralement [docs/AICED_REQUIREMENTS.md](docs/AICED_REQUIREMENTS.md) avant toute modification. C’est la référence fonctionnelle canonique. Examiner le code et les documents pertinents de `docs/`. En cas de conflit, respecter les contraintes utilisateur et signaler toute divergence avec la référence avant de modifier une règle confirmée.
 - Consulter [le suivi](docs/IMPLEMENTATION_STATUS.md) et [le registre](docs/DECISIONS.md). Distinguer SR, DC, PV et PD. Garder les politiques provisoires et propositions hors production sans validation explicite. Tracer toute évolution confirmée dans la référence, le registre, le suivi et les tests concernés.
 

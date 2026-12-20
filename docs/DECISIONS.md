@@ -36,3 +36,4 @@ Use [open questions](open-questions.md) for investigation. Earlier questions alr
 
 | ID | Date | Requirement IDs and source | Author / reviewer | Status and effective date | Rationale, impact and dependencies | Supersedes / Git and test references |
 |---|---|---|---|---|---|---|
+| D-008 | 2026-12-20 | Team choice of [domain ownership](TEAM_WORKPLAN.md), v1.0 §9 | Project requester / peer review pending | Domain split selected, detailed assignments proposed | Two full-stack workstreams reduce dependencies. Shared contracts and migration coordination protect existing service boundaries. No change to functional policy. | Initial delivery organization, documentation only |

@@ -80,6 +80,8 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 
 ## Prioritized roadmap for review
 
+See the [two-developer plan](TEAM_WORKPLAN.md) for parallel work within these phases. The assignments do not change implementation status.
+
 Each phase should be independently reviewable with additive schema changes where needed, compatibility reads, rollback checks and synthetic fixtures. Keep production policy switches closed until approval. UI work independent of financial sources can proceed after phase 0.
 
 | Order | Deliverable | Exit checks before expansion |
