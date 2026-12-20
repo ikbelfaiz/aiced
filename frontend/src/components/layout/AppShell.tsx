@@ -16,13 +16,14 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useDesignPreview } from "../../features/useDesignPreview";
-import { MainNavigation, PageNavigation } from "./Navigation";
+import { MainNavigation, PageNavigation, useSections } from "./Navigation";
 import { Button } from "../ui";
 
 export function AppShell() {
   const auth = useAuth();
   const preview = useDesignPreview();
   const location = useLocation();
+  const sections = useSections();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState("");
@@ -105,7 +106,7 @@ export function AppShell() {
             <X size={20} />
           </button>
         </div>
-        <MainNavigation />
+        <MainNavigation sections={sections} />
         <div className="sidebar-bottom">
           <div className="secure-box">
             <strong>Espace sécurisé</strong>
@@ -205,7 +206,7 @@ export function AppShell() {
                 )}
             </div>
           )}
-          <PageNavigation key={auth.identity?.session.id} />
+          <PageNavigation sections={sections} />
           <Outlet />
           <footer className="app-footer">
             <span>

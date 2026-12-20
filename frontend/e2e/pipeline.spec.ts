@@ -35,7 +35,8 @@ test('Pipeline persists existing creation/status workflow and rejects a concurre
   await page.getByLabel('Estimation commerciale en TND (facultatif)').fill('123.456');
   await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
+  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:/Pipeline/}).click();
+  await page.getByRole('navigation',{name:'Suivi commercial'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
   await page.getByLabel('Rechercher par dossier, titre ou notes').fill(name);
   await page.getByRole('button',{name:'Rechercher',exact:true}).click();
   await expect(page.locator('.pipeline-card')).toHaveCount(1);
@@ -55,7 +56,8 @@ test('Pipeline persists existing creation/status workflow and rejects a concurre
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Version obsolète');
   await page.getByRole('button',{name:'Annuler',exact:true}).click();
   for(let i=0;i<8;i++)expect((await page.request.post(api,{headers:{'X-CSRFToken':csrf},data:{title:`${name} ${i}`,status:'open'}})).status()).toBe(201);
-  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
+  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:/Pipeline/}).click();
+  await page.getByRole('navigation',{name:'Suivi commercial'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
   await page.getByLabel('Rechercher par dossier, titre ou notes').fill(name);
   await page.getByRole('button',{name:'Rechercher',exact:true}).click();
   await expect.poll(()=>new URL(page.url()).searchParams.get('search')).toBe(name);
@@ -83,7 +85,8 @@ test('Pipeline hides cached cards on authorization failure and denies IT',async(
   await expect(page.locator('.pipeline-card').first()).toBeVisible();
   await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/opportunities/**',route=>route.fulfill({status:403,contentType:'application/json',body:'{}'}));
-  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
+  await page.getByRole('navigation',{name:'Modules'}).getByRole('link',{name:/Pipeline/}).click();
+  await page.getByRole('navigation',{name:'Suivi commercial'}).getByRole('link',{name:'Pipeline des opportunités',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger le pipeline'})).toBeVisible();
   await expect(page.locator('.pipeline-card')).toHaveCount(0);
   await page.unroute('**/api/opportunities/**');

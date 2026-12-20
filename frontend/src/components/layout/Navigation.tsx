@@ -9,16 +9,33 @@ import { useAuth } from "../../features/auth/AuthProvider";
 import { useDesignPreview } from "../../features/useDesignPreview";
 import "./navigation.css";
 
-type Entry = { label: string; path?: string; allowed?: boolean };
+type Tab = { label: string; path: string; search?: string };
+type Entry = { label: string; path?: string; search?: string; allowed?: boolean; tabs?: Tab[] };
 type Section = Entry & { icon: LucideIcon; items?: Entry[]; expanded?: boolean };
 
-function useSections(): Section[] {
+export function useSections(): Section[] {
   const { can } = useAuth();
   const clients = can("clients.view");
   const prospects = clients && can("prospects.view");
   const interactions = clients && can("interactions.view");
   const campaigns = can("opportunities.view");
   const commercial = campaigns || interactions || prospects;
+  const tabs: Tab[] = [];
+  if (prospects) tabs.push({ label: "Prospects", path: "/prospects" });
+  if (clients && campaigns) tabs.push({ label: "Pipeline des opportunités", path: "/opportunites" });
+  if (prospects) tabs.push({ label: "Relances prospects", path: "/prospects/relances" });
+  // AppShell is scoped to the session. Keep applied filters out of persistent storage.
+  const { pathname, search } = useLocation();
+  const [saved, setSaved] = useState<{ last?: string; filters: Record<string, string> }>({ filters: {} });
+  const current = tabs.find(tab => tab.path === pathname);
+  const inWorkspace = Boolean(current);
+  useEffect(() => {
+    if (inWorkspace) setSaved(previous => ({
+      last: pathname, filters: { ...previous.filters, [pathname]: search },
+    }));
+  }, [inWorkspace, pathname, search]);
+  for (const tab of tabs) tab.search = tab === current ? search : saved.filters[tab.path];
+  const target = current ?? tabs.find(tab => tab.path === saved.last) ?? tabs[0];
   const sections: Section[] = [
     { label: "Tableau de bord", icon: LayoutDashboard, expanded: true, items: [
       { label: "Vue collaborateur", path: "/tableau-de-bord" },
@@ -29,14 +46,16 @@ function useSections(): Section[] {
       { label: "Panorama Clients", path: "/clients" },
       { label: "Segmentation clients", path: "/clients#segmentation" },
       { label: "Module LAB/FT" },
-      { label: "Réclamations clients" },
+      { label: "Gestion des réclamations, demandes et propositions" },
     ] },
     { label: "Activité commerciale", icon: BriefcaseBusiness, allowed: commercial, expanded: true, items: [
       { label: "Synthèse commerciale", path: "/activite-commerciale" },
-      { label: "Interactions", path: "/interactions", allowed: interactions },
-      { label: "Prospects", path: "/prospects", allowed: prospects },
-      { label: "Pipeline des opportunités", path: "/opportunites", allowed: campaigns && clients },
-      { label: "Relances prospects", path: "/prospects/relances", allowed: prospects },
+      { label: "Interactions clients", path: "/interactions", allowed: interactions },
+      {
+        label: tabs.length === 3 ? "Prospects, Pipeline et Relance" :
+          prospects ? "Prospects et relances" : "Pipeline des opportunités",
+        path: target?.path, search: target?.search, allowed: tabs.length > 0, tabs,
+      },
       { label: "Actions" },
       { label: "Campagnes", path: "/campagnes", allowed: campaigns },
     ] },
@@ -65,6 +84,10 @@ function useCurrentPath() {
   return pathname === "/clients" && hash === "#segmentation" ? pathname + hash : pathname;
 }
 
+function matches(entry: Entry, current: string) {
+  return entry.path === current || entry.tabs?.some(tab => tab.path === current);
+}
+
 function MenuEntry({ entry, icon: Icon }: { entry: Entry; icon?: LucideIcon }) {
   const preview = useDesignPreview();
   const current = useCurrentPath();
@@ -73,14 +96,14 @@ function MenuEntry({ entry, icon: Icon }: { entry: Entry; icon?: LucideIcon }) {
   if (!path) return <span className="nav-item nav-pending">{content}<small>À venir</small></span>;
   const [pathname, hash] = path.split("#");
   const search = preview && ["/clients", "/tableau-de-bord"].includes(pathname) ? "?apercu=maquette" : "";
-  const active = current === path;
+  const active = matches(entry, current);
   return <Link className={active ? "nav-item nav-active" : "nav-item"} aria-current={active ? "page" : undefined}
-    to={{ pathname, search, hash }}>{content}</Link>;
+    to={{ pathname, search: entry.search ?? search, hash }}>{content}</Link>;
 }
 
 function MenuGroup({ section }: { section: Section }) {
   const current = useCurrentPath();
-  const active = section.items?.some(item => item.path === current);
+  const active = section.items?.some(item => matches(item, current));
   const [open, setOpen] = useState(Boolean(active || section.expanded));
   useEffect(() => { if (active) setOpen(true); }, [current, active]);
   if (!section.items) return <MenuEntry entry={section} icon={section.icon} />;
@@ -94,8 +117,7 @@ function MenuGroup({ section }: { section: Section }) {
   </div>;
 }
 
-export function MainNavigation() {
-  const sections = useSections();
+export function MainNavigation({ sections }: { sections: Section[] }) {
   return <nav className="main-navigation" aria-label="Modules">
     {sections.map(section => <MenuGroup key={section.label} section={section} />)}
   </nav>;
@@ -121,18 +143,16 @@ function useReturnSteps() {
   return i < 0 ? 0 : trail.length - 1 - i;
 }
 
-const pipelinePaths = ["/prospects", "/opportunites", "/prospects/relances"];
-
-export function PageNavigation() {
-  const sections = useSections();
+export function PageNavigation({ sections }: { sections: Section[] }) {
   const current = useCurrentPath();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const steps = useReturnSteps();
   const detail = pathname.startsWith("/clients/");
-  const section = sections.find(s => s.path === current || s.items?.some(item => item.path === current));
-  const page = section?.items?.find(item => item.path === current);
-  const tabs = section?.items?.filter((item): item is Entry & { path: string } => !!item.path && pipelinePaths.includes(item.path)) ?? [];
+  const section = sections.find(s => s.path === current || s.items?.some(item => matches(item, current)));
+  const page = section?.items?.find(item => matches(item, current));
+  const tabs = page?.tabs ?? [];
+  const tab = tabs.find(item => item.path === current);
   if (pathname === "/tableau-de-bord") return null;
   return <>
     <nav className="page-trail" aria-label="Fil d’Ariane">
@@ -141,12 +161,15 @@ export function PageNavigation() {
       </button>
       <Link to="/tableau-de-bord">Accueil</Link>
       {section && <><ChevronRight size={13} /><span>{section.label}</span></>}
-      {page && <><ChevronRight size={13} />{detail ? <Link to="/clients">Panorama</Link> : <span>{page.label}</span>}</>}
+      {page && <><ChevronRight size={13} />{detail ? <Link to="/clients">Panorama</Link> : <span>{tab?.label ?? page.label}</span>}</>}
       {detail && <><ChevronRight size={13} /><span>Fiche</span></>}
     </nav>
-    {pipelinePaths.includes(current) && tabs.length > 1 &&
+    {tabs.length > 1 &&
       <nav className="commercial-tabs" aria-label="Suivi commercial">
-        {tabs.map(tab => <NavLink end key={tab.path} to={tab.path}>{tab.label}</NavLink>)}
+        {tabs.map(item => <NavLink end key={item.path}
+          to={{ pathname: item.path, search: item.search }}>
+          {item.label}
+        </NavLink>)}
       </nav>}
   </>;
 }

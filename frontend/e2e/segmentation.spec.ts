@@ -57,7 +57,7 @@ test('Segmentation options fail closed and IT cannot retrieve them',async({page}
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
   await expect(page.locator('tbody tr').first()).toBeVisible();
-  await page.getByRole('link',{name:'Interactions',exact:true}).click();
+  await page.getByRole('link',{name:'Interactions clients',exact:true}).click();
   await page.route('**/api/clients/filter-options/',route=>route.fulfill({status:403,contentType:'application/json',body:'{}'}));
   await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger les clients'})).toBeVisible();

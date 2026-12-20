@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link,useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -13,7 +13,9 @@ const statuses:Record<string,string>={open:'Ouvertes',won:'Gagnées',lost:'Perdu
 
 export function OpportunityPipeline(){
   const auth=useAuth();const [params,setParams]=useSearchParams();
-  const [draft,setDraft]=useState(params.get('search')??'');
+  const appliedSearch = params.get('search') ?? '';
+  const [draft,setDraft]=useState(appliedSearch);
+  useEffect(() => setDraft(appliedSearch), [appliedSearch]);
   const allowed=auth.can('clients.view')&&auth.can('opportunities.view');
   const query=useQuery({queryKey:['opportunity-pipeline',auth.identity?.session.id,params.toString()],queryFn:async({signal})=>schema.parse(await request(`/api/opportunities/?${params}`,{signal})),enabled:allowed,retry:false});
   const page=Math.max(1,Number(params.get('page'))||1);

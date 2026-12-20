@@ -27,7 +27,7 @@ test('Scoped interaction history persists real exchanges, filters, pagination an
   await page.getByLabel('Résumé de l’appel').fill('Compte rendu synthétique historique');
   await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
   await expect(page.getByText(name,{exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Interactions',exact:true}).click();
+  await page.getByRole('link',{name:'Interactions clients',exact:true}).click();
   await page.getByLabel('Rechercher par client, objet ou compte rendu').fill(name);
   await page.getByRole('button',{name:'Rechercher',exact:true}).click();
   await expect(page.locator('tbody tr')).toHaveCount(1);
@@ -77,11 +77,11 @@ test('History hides previously cached rows on service error and retries against 
   await page.getByLabel('Identifiant professionnel').fill('synthetic.operator.a');
   await page.getByLabel('Mot de passe',{exact:true}).fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole('button',{name:'Connexion',exact:true}).click();
-  await page.getByRole('link',{name:'Interactions',exact:true}).click();
+  await page.getByRole('link',{name:'Interactions clients',exact:true}).click();
   await expect(page.locator('tbody tr').first()).toBeVisible();
   await page.getByRole('link',{name:'Panorama Clients',exact:true}).click();
   await page.route('**/api/interactions/**',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":{"status":503}}'}));
-  await page.getByRole('link',{name:'Interactions',exact:true}).click();
+  await page.getByRole('link',{name:'Interactions clients',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Impossible de charger les interactions'})).toBeVisible();
   await expect(page.locator('tbody')).toHaveCount(0);
   await page.unroute('**/api/interactions/**');

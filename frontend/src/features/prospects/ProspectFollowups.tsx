@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -16,7 +16,9 @@ const calendarDate=(value:string)=>value.split('-').reverse().join('/');
 export function ProspectFollowups(){
   const auth=useAuth();
   const [params,setParams]=useSearchParams();
-  const [draft,setDraft]=useState(params.get('search')??'');
+  const appliedSearch = params.get('search') ?? '';
+  const [draft,setDraft]=useState(appliedSearch);
+  useEffect(() => setDraft(appliedSearch), [appliedSearch]);
   const allowed=auth.can('clients.view')&&auth.can('prospects.view');
   const page=Math.max(1,Number(params.get('page'))||1);
   const query=useQuery({queryKey:['prospect-followups',auth.identity?.session.id,params.toString()],

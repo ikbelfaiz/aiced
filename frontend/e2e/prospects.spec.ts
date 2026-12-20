@@ -11,7 +11,7 @@ test("Prospects vertical slice persists qualification, interaction and opportuni
     .getByLabel("Mot de passe", { exact: true })
     .fill(process.env.AICED_E2E_PASSWORD!);
   await page.getByRole("button", { name: "Connexion", exact: true }).click();
-  await page.getByRole("link", { name: "Prospects", exact: true }).click();
+  await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: /^Prospects/ }).click();
   await expect(
     page.getByRole("heading", { name: "Prospects", exact: true }),
   ).toBeVisible();

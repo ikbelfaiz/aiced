@@ -4,6 +4,14 @@ Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) a
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
 
+## B01 update · 2026-12-20
+
+The original audit below predates B01. The French sidebar now groups the permitted commercial routes under one entry. The workspace restores the last allowed view and each tab’s applied query during the mounted session. Existing direct URLs, current access checks, operational reports, campaign drafts and the client filter shortcut remain available. Unavailable entries display “À venir”. The customer service label covers complaints, requests and suggestions.
+
+Evidence includes `frontend/src/components/layout/Navigation.tsx`, `frontend/src/components/layout/AppShell.tsx`, `frontend/src/app/App.tsx`, the P/O filter components and `frontend/e2e/navigation.spec.ts`.
+
+Verification passed in a temporary Docker container using the existing frontend image and matching lockfile. The production build completed with a Vite chunk-size warning. All eight Chromium navigation tests passed against the production preview with synthetic API responses, covering mobile navigation, restricted access, direct links, browser history, Retour, filters and the segmentation shortcut. The wider backend-dependent suites were not run. No backend, schema, financial or CARTHAGO changes.
+
 ## Reading the audit
 
 SR denotes source material, DC confirmed team design, PV provisional compliance policy, PD pending proposal. These are independent of delivery. Implemented means a narrow behavior is present in code, partial means reusable behavior with gaps, missing means no corresponding workflow found, blocked identifies an outstanding external gate, and unverified indicates insufficient evidence. Missing rows cite the nearest inspected surface. Section references cover requirements without IDs. See [decisions](DECISIONS.md) for unresolved inputs.
@@ -28,7 +36,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 
 | Requirement | Status | Evidence and remaining work | Dependencies |
 |---|---|---|---|
-| §1 SR navigation | Partial | R/C/D. Retain Panorama, Client 360°, Agenda and data management. Combine prospect, pipeline and follow-up entry points while preserving deep links. Add Revenus, segmentation, LAB/FT, service registers, Actions and both KPI views. Verify return paths across filters and detail pages. | Role matrix, profile template |
+| §1 SR navigation | Partial | B01 workspace and shell verified above. Dedicated Revenus, advanced segmentation, LAB/FT, service registers, Actions and both KPI views remain outside B01. | Role matrix, profile template |
 | §1 SR interaction labels and history | Implemented | H/C. Workspace includes Résumé de l’appel, Résumé de l’e-mail and Rapport de visite. History filters occurrence dates in Tunis time. Regression check prospect access and return state. | Q11–Q12 for completion |
 | §1 SR activity and pipeline | Partial | D/O. Daily counts and date ranges exist. Complete day/period distribution controls and colored count/amount views by outcome. | Q07, Q09 |
 | §1/§4 SR Assistant IA and Intelligence Commerciale | Missing | R/C. No dedicated workflows for scoped assistance, Fidélisation, Documents intelligents or Recommandations found. Add navigation and define allowed data before processing. | Q27, workflow definitions |

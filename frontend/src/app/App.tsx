@@ -66,7 +66,7 @@ function AuthGate() {
         replace
       />
     );
-  return <AppShell />;
+  return <AppShell key={auth.identity.session.id} />;
 }
 
 function ClientsGate() {
