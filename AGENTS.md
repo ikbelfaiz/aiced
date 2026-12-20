@@ -1,7 +1,10 @@
 # Conventions AICED
 
-- React/TypeScript/Vite/Tailwind, Router, Query, RHF/Zod et Recharts ; Django/DRF/PostgreSQL. Monolithe modulaire, pas de microservices sans besoin démontré.
-- Lire les documents `docs/` avant changement. Priorité : contraintes utilisateur > cahier des charges > AICED > maquettes > terminologie Carthago.
+- Tout agent de développement doit lire intégralement [docs/AICED_REQUIREMENTS.md](docs/AICED_REQUIREMENTS.md) avant toute modification. C’est la référence fonctionnelle canonique. Examiner le code et les documents pertinents de `docs/`. En cas de conflit, respecter les contraintes utilisateur et signaler toute divergence avec la référence avant de modifier une règle confirmée.
+- Consulter [le suivi](docs/IMPLEMENTATION_STATUS.md) et [le registre](docs/DECISIONS.md). Distinguer SR, DC, PV et PD. Garder les politiques provisoires et propositions hors production sans validation explicite. Tracer toute évolution confirmée dans la référence, le registre, le suivi et les tests concernés.
+
+- React/TypeScript/Vite/Tailwind, Router, Query, RHF/Zod et Recharts ; Django/DRF/PostgreSQL. Préserver la modularité, les frontières déployées décrites dans `docs/architecture.md` et la compatibilité existante. Pas de nouveau microservice sans besoin démontré.
+- Pour les sources complémentaires, conserver la priorité cahier des charges > AICED > maquettes > terminologie Carthago.
 - Carthago strictement en lecture seule. Aucun endpoint, schéma ni credential inventé. CRM autonome.
 - Autorisations serveur explicites, refus par défaut, périmètre organisation/objet appliqué à toute voie d'accès. IT ne reçoit pas implicitement les données financières.
 - Identifiants internes indépendants des identifiants source. Finances source séparées du CRM éditable. Jamais de fusion incertaine ni suppression par absence d'export.

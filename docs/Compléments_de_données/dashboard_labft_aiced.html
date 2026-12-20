@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AICED — Dashboard Scoring LAB/FT (Amen Invest)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f4f6f9; color: #1e293b; }
+    .card { background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .tab-active { background-color: #0f3d2e; color: #ffffff; }
+    .tab-inactive { background-color: #e2e8f0; color: #334155; }
+    .badge-faible { background: #dcfce7; color: #166534; }
+    .badge-modere { background: #fef9c3; color: #854d0e; }
+    .badge-eleve { background: #ffedd5; color: #9a3412; }
+    .badge-treseleve { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body class="p-4 md:p-6">
+  <!-- Header -->
+  <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-1 text-xs font-bold tracking-wider uppercase rounded bg-[#0f3d2e] text-white">AICED × CARTHAGO</span>
+        <span class="text-xs font-medium text-slate-500">Amen Invest • Dispositif LAB/FT (CMF / GAFI)</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 mt-1">Tableau de bord — Moteur de Scoring LAB/FT</h1>
+      <p class="text-sm text-slate-500">Données simulées à des fins de maquette fonctionnelle • Échelle 0 à 100 points</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button onclick="switchTab('global')" id="btn-global" class="px-4 py-2 text-sm font-medium rounded-lg transition tab-active">Vue Globale (Conformité)</button>
+      <button onclick="switchTab('commercial')" id="btn-commercial" class="px-4 py-2 text-sm font-medium rounded-lg transition tab-inactive">Portefeuille Commercial</button>
+      <button onclick="switchTab('fiche')" id="btn-fiche" class="px-4 py-2 text-sm font-medium rounded-lg transition tab-inactive">Fiche Client LAB/FT</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: GLOBAL -->
+  <section id="view-global" class="space-y-6">
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Score Moyen Portefeuille</p>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span class="text-3xl font-bold text-slate-900">34,8</span>
+          <span class="text-sm text-slate-400">/ 100</span>
+        </div>
+        <p class="text-xs text-emerald-600 mt-1">▼ -1,2 pts vs T3 2026</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Clients Élevé / Très Élevé</p>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span class="text-3xl font-bold text-orange-600">184</span>
+          <span class="text-sm text-slate-400">(14,7%)</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Dont 42 Très Élevé (75–100)</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Clients PEP & BE à risque</p>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span class="text-3xl font-bold text-red-600">57</span>
+          <span class="text-sm text-slate-400">dossiers</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">19 PEP directs • 38 associés/BE</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Alertes Actives</p>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span class="text-3xl font-bold text-amber-600">29</span>
+          <span class="text-sm text-slate-400">ouvertes</span>
+        </div>
+        <p class="text-xs text-red-600 mt-1">● 7 en dépassement de délai</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Complétude KYC (CARTHAGO+AICED)</p>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span class="text-3xl font-bold text-[#0f3d2e]">91,4%</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">108 fiches à compléter</p>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="card p-5">
+        <h2 class="text-sm font-semibold text-slate-800 mb-3">Répartition par niveau de vigilance</h2>
+        <div class="h-60"><canvas id="chartDistribution"></canvas></div>
+        <div class="grid grid-cols-2 gap-2 mt-4 text-xs text-slate-600">
+          <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Faible (0–24) : 520</div>
+          <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 mr-1"></span>Modéré (25–49) : 546</div>
+          <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500 mr-1"></span>Élevé (50–74) : 142</div>
+          <div><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-600 mr-1"></span>Très Élevé (75–100) : 42</div>
+        </div>
+      </div>
+
+      <div class="card p-5 lg:col-span-2">
+        <h2 class="text-sm font-semibold text-slate-800 mb-3">Contribution moyenne par critère (Grille 100 pts)</h2>
+        <div class="h-64"><canvas id="chartCriteria"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Registre d'alertes -->
+    <div class="card p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <h2 class="text-sm font-semibold text-slate-800">Registre d'alertes & Événements déclencheurs de recalcul</h2>
+        <span class="text-xs text-slate-500">Synchronisation temps réel avec AICED</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-2 pr-4">ID Client</th>
+              <th class="py-2 pr-4">Nom / Raison sociale</th>
+              <th class="py-2 pr-4">Type</th>
+              <th class="py-2 pr-4">Événement déclencheur</th>
+              <th class="py-2 pr-4">Score</th>
+              <th class="py-2 pr-4">Classe</th>
+              <th class="py-2">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-mono text-xs">CL-10482</td>
+              <td class="py-2.5 pr-4 font-medium">STÉ ATLAS TRADING SARL</td>
+              <td class="py-2.5 pr-4 text-xs text-slate-500">PM</td>
+              <td class="py-2.5 pr-4">Changement de Bénéficiaire Effectif</td>
+              <td class="py-2.5 pr-4 font-bold">78 / 100</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-treseleve">Très Élevé</span></td>
+              <td class="py-2.5"><button onclick="switchTab('fiche')" class="text-xs font-medium text-[#0f3d2e] hover:underline">Voir fiche →</button></td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-mono text-xs">CL-20914</td>
+              <td class="py-2.5 pr-4 font-medium">M. Karim Ben Salem</td>
+              <td class="py-2.5 pr-4 text-xs text-slate-500">PP</td>
+              <td class="py-2.5 pr-4">Opération atypique (hausse volume +240%)</td>
+              <td class="py-2.5 pr-4 font-bold">63 / 100</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-eleve">Élevé</span></td>
+              <td class="py-2.5"><button onclick="switchTab('fiche')" class="text-xs font-medium text-[#0f3d2e] hover:underline">Voir fiche →</button></td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-mono text-xs">CL-11805</td>
+              <td class="py-2.5 pr-4 font-medium">Mme Sonia Trabelsi</td>
+              <td class="py-2.5 pr-4 text-xs text-slate-500">PP</td>
+              <td class="py-2.5 pr-4">Changement de pays de résidence</td>
+              <td class="py-2.5 pr-4 font-bold">45 / 100</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-modere">Modéré</span></td>
+              <td class="py-2.5"><button onclick="switchTab('fiche')" class="text-xs font-medium text-[#0f3d2e] hover:underline">Voir fiche →</button></td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-mono text-xs">CL-30119</td>
+              <td class="py-2.5 pr-4 font-medium">HOLDING MEDITERRANEE SA</td>
+              <td class="py-2.5 pr-4 text-xs text-slate-500">PM</td>
+              <td class="py-2.5 pr-4">Données manquantes (Origine des fonds)</td>
+              <td class="py-2.5 pr-4 font-bold">35 / 100</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-modere">Modéré</span></td>
+              <td class="py-2.5"><button onclick="switchTab('fiche')" class="text-xs font-medium text-[#0f3d2e] hover:underline">Voir fiche →</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: COMMERCIAL -->
+  <section id="view-commercial" class="hidden space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Mon Portefeuille</p>
+        <p class="text-3xl font-bold text-slate-900 mt-1">128 <span class="text-sm font-normal text-slate-400">clients</span></p>
+        <p class="text-xs text-slate-500 mt-1">8 Élevé • 2 Très Élevé</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Fiches à compléter / corriger</p>
+        <p class="text-3xl font-bold text-amber-600 mt-1">11 <span class="text-sm font-normal text-slate-400">dossiers</span></p>
+        <p class="text-xs text-slate-500 mt-1">Vérification CARTHAGO requise</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-xs font-medium text-slate-500 uppercase">Révisions KYC ce mois</p>
+        <p class="text-3xl font-bold text-[#0f3d2e] mt-1">6 <span class="text-sm font-normal text-slate-400">échéances</span></p>
+        <p class="text-xs text-red-600 mt-1">Dont 2 prioritaires</p>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4">Ma liste de travail priorisée</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-2 pr-4">Client</th>
+              <th class="py-2 pr-4">Score /100</th>
+              <th class="py-2 pr-4">Vigilance</th>
+              <th class="py-2 pr-4">Motif / Alerte</th>
+              <th class="py-2 pr-4">Action requise</th>
+              <th class="py-2">Échéance</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-medium">STÉ ATLAS TRADING SARL</td>
+              <td class="py-2.5 pr-4 font-bold">78</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-treseleve">Très renforcée</span></td>
+              <td class="py-2.5 pr-4">Changement BE</td>
+              <td class="py-2.5 pr-4">Justificatifs BE + note interne</td>
+              <td class="py-2.5 text-red-600 font-medium">24/12/2026</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-medium">M. Karim Ben Salem</td>
+              <td class="py-2.5 pr-4 font-bold">63</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-eleve">Renforcée</span></td>
+              <td class="py-2.5 pr-4">Volume inhabituel</td>
+              <td class="py-2.5 pr-4">Justification origine des fonds</td>
+              <td class="py-2.5 text-amber-600 font-medium">28/12/2026</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-4 font-medium">M. Ahmed Gharbi</td>
+              <td class="py-2.5 pr-4 font-bold">18</td>
+              <td class="py-2.5 pr-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium badge-faible">Adaptée</span></td>
+              <td class="py-2.5 pr-4">Révision périodique</td>
+              <td class="py-2.5 pr-4">Confirmer profession / revenus</td>
+              <td class="py-2.5 text-slate-600">15/01/2027</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: FICHE CLIENT (Basée sur l'exemple de l'Excel: 35/100) -->
+  <section id="view-fiche" class="hidden space-y-6">
+    <div class="card p-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-4 mb-5">
+        <div>
+          <span class="text-xs font-mono text-slate-400">CL-30119 • Exemple du moteur Excel</span>
+          <h2 class="text-xl font-bold text-slate-900">HOLDING MEDITERRANEE SA</h2>
+          <p class="text-sm text-slate-500">Personne Morale • Date d'ouverture : 14/03/2022 • Vigilance : <strong>Normale</strong></p>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <p class="text-xs text-slate-500 uppercase">Score Calculé</p>
+            <p class="text-3xl font-bold text-amber-600">35 <span class="text-base text-slate-400">/ 100</span></p>
+          </div>
+          <span class="px-3 py-1.5 rounded-full text-sm font-semibold badge-modere">Modéré (25–49)</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-800 mb-3">Détail des 7 critères pondérés</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                  <th class="py-2 pr-2">Critère</th>
+                  <th class="py-2 px-2 text-center">Poids</th>
+                  <th class="py-2 px-2 text-center">Note (0–3)</th>
+                  <th class="py-2 pl-2 text-right">Points</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="py-2 pr-2">1. Profil et structure du client</td><td class="text-center">10%</td><td class="text-center font-bold">1</td><td class="text-right font-mono">3,33</td></tr>
+                <tr><td class="py-2 pr-2">2. Profession et secteur d'activité</td><td class="text-center">15%</td><td class="text-center font-bold">2</td><td class="text-right font-mono">10,00</td></tr>
+                <tr><td class="py-2 pr-2">3. Risque géographique</td><td class="text-center">15%</td><td class="text-center font-bold">0</td><td class="text-right font-mono">0,00</td></tr>
+                <tr><td class="py-2 pr-2">4. Exposition PEP</td><td class="text-center">15%</td><td class="text-center font-bold">0</td><td class="text-right font-mono">0,00</td></tr>
+                <tr><td class="py-2 pr-2">5. Origine des fonds et patrimoine</td><td class="text-center">20%</td><td class="text-center font-bold">1</td><td class="text-right font-mono">6,67</td></tr>
+                <tr><td class="py-2 pr-2">6. Comportement transactionnel</td><td class="text-center">20%</td><td class="text-center font-bold">2</td><td class="text-right font-mono">13,33</td></tr>
+                <tr><td class="py-2 pr-2">7. Produits, services et canaux</td><td class="text-center">5%</td><td class="text-center font-bold">1</td><td class="text-right font-mono">1,67</td></tr>
+                <tr class="bg-slate-50 font-bold text-slate-900">
+                  <td class="py-2 pr-2">Total (Σ Note × Poids / 3 × 100)</td>
+                  <td class="text-center">100%</td>
+                  <td class="text-center">—</td>
+                  <td class="text-right font-mono">35,00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-slate-800 mb-3">Profil de risque (Radar)</h3>
+          <div class="h-64"><canvas id="chartRadar"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-4 border-t border-slate-200 text-sm">
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <p class="font-semibold text-slate-800">Diligences requises</p>
+          <p class="text-slate-600 mt-1">Vigilance normale : compléter les justificatifs d'origine des fonds et surveiller l'évolution des volumes transactionnels trimestriels.</p>
+        </div>
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <p class="font-semibold text-slate-800">Prochaine date de révision</p>
+          <p class="text-slate-600 mt-1">20/12/2027 (ou recalcul immédiat en cas de changement de BE, résidence, secteur ou opération atypique).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function switchTab(tab) {
+      ['global', 'commercial', 'fiche'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('btn-' + t);
+        btn.classList.toggle('tab-active', t === tab);
+        btn.classList.toggle('tab-inactive', t !== tab);
+      });
+    }
+
+    // Chart 1: Distribution
+    new Chart(document.getElementById('chartDistribution'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Faible (0-24)', 'Modéré (25-49)', 'Élevé (50-74)', 'Très Élevé (75-100)'],
+        datasets: [{
+          data: [520, 546, 142, 42],
+          backgroundColor: ['#10b981', '#fbbf24', '#f97316', '#dc2626'],
+          borderWidth: 0
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '68%' }
+    });
+
+    // Chart 2: Contribution par critère
+    new Chart(document.getElementById('chartCriteria'), {
+      type: 'bar',
+      data: {
+        labels: [
+          'Comportement transactionnel (20%)',
+          'Origine des fonds (20%)',
+          'Profession / Secteur (15%)',
+          'Risque géographique (15%)',
+          'Exposition PEP (15%)',
+          'Profil / Structure (10%)',
+          'Produits / Canaux (5%)'
+        ],
+        datasets: [{
+          label: 'Points moyens contribués',
+          data: [9.4, 7.8, 6.2, 4.1, 3.3, 2.6, 1.4],
+          backgroundColor: '#0f3d2e',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, max: 15 } }
+      }
+    });
+
+    // Chart 3: Radar Fiche Client (exemple 35/100)
+    new Chart(document.getElementById('chartRadar'), {
+      type: 'radar',
+      data: {
+        labels: ['Profil/Struct.', 'Profession', 'Géographie', 'PEP', 'Origine fonds', 'Transactions', 'Produits'],
+        datasets: [{
+          label: 'Note /3',
+          data: [1, 2, 0, 0, 1, 2, 1],
+          fill: true,
+          backgroundColor: 'rgba(217, 119, 6, 0.2)',
+          borderColor: '#d97706',
+          pointBackgroundColor: '#d97706'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { r: { min: 0, max: 3, ticks: { stepSize: 1 } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  </script>
+</body>
+</html>
