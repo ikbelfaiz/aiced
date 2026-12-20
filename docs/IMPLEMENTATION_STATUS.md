@@ -4,6 +4,14 @@ Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) a
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
 
+## B04 update · 2026-12-20
+
+Q10 is partial. `frontend/src/features/prospects/FollowupTasks.tsx` adds explicit reminders from the existing prospect worklist and opportunity pipeline. The old next actions and dashboard counts remain independent. `backend/commercial/followups.py` implements scheduling, responsibility, filtering, duplicate checks, call attempts, rescheduling and closure history. `backend/clients/prospects.py` and `backend/commercial/lifecycle.py` apply scoped changes and outcome-specific closure. Only verified completion can trigger a win. No KYC or LAB/FT alert is updated.
+
+Nullable JSON fields retain reminders on versioned parent records. The scoped list reads in `backend/clients/followups.py` and `backend/commercial_service/pipeline.py` filter matching tasks before paging parents. Large histories and scan costs still need volume testing. See [API contracts](API_CONTRACTS.md) and [open questions](open-questions.md).
+
+Verification used isolated synthetic data. The backend runs passed 125 Client, contract and architecture tests plus 19 Commercial tests. After tightening closure and history access, all 18 focused backend tests passed again. The production frontend build and all 18 Playwright tests across navigation, prospects, pipeline, follow-ups and linked follow-ups passed. The existing local deployment passed health checks, served the built asset and had no pending Client or Commercial migrations. Aggregate counts for parties, prospects, prospect revisions and opportunities were unchanged after migration. Backup checksum verified. Restore not exercised.
+
 ## B03 update · 2026-12-20
 
 Q09 adds stage history, opportunity type, next action, commercial ownership, expected and actual dates, a required loss reason and separate estimated and realized amounts. The creator initially owns the opportunity. Authorized editors may assign it to themselves. This changes no access rights. Unknown legacy values stay empty. Closing dates are set on loss or supplied by verified completion. No automatic follow-up changes.
@@ -70,7 +78,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | Q07 DC | Partial | D/H. Date ranges and daily activity exist. Standardize Tunis presets, Monday start, historical opening population, period-end stocks, freshness and N/A. Current worklists cannot reconstruct past states. | Dated facts and historical assignments |
 | Q08 DC | Partial | P/C. B02 verified local assessment, lifecycle, history and existing opportunity creation. Conversion is a commercial status only. | Confirm transition rules and client identity handoff |
 | Q09 DC | Partial | O. B03 covers the manual workflow, history, date views and totals. Verified completion is gated. Existing broad outcomes remain readable. | Approved C2 producer and historical evidence |
-| Q10 DC | Partial | P/D. Worklist derives dates from prospects. Add objective-linked tasks, attempts, rescheduling, deduplication and reasoned closure history. Preserve unrelated alerts. | Stable links to Q06, Q08–Q12 and §6 |
+| Q10 DC | Partial | B04 covers prospects, calls, opportunities and manual objectives. Link renewals and complaint resolution when source events exist. | Q06, §6, verified Q09 evidence |
 | Q11 DC | Partial | G. Week/month modes and day selection exist. Complete daily and team views, source links, internal meetings, rescheduling across origins and historic completion with downstream updates. Keep undated alerts separate. | Q27, Q10, source-specific events |
 | Q12 DC | Partial | H/G. Visit notes lack structured needs, outcomes, products, attachments, ownership and linked completion. Support unscheduled visits, prefill, revision history, optional follow-up/opportunity and completed-only metrics. | Report template, Q09–Q11 |
 | Q13 DC | Partial | M. Replace draft-only creation with planned, active, completed and cancelled lifecycle. Preserve existing records pending disposition. Add task types, deduplicated audiences, preferences, assignments, objectives, response and attribution history. No bulk sending. | Template, migration decision, segmentation |

@@ -1,5 +1,22 @@
 # Cross-domain contracts
 
+## B04 · Q10 follow-ups
+
+Use the existing versioned PATCH on `/api/prospects/{id}/` or `/api/clients/{party_id}/opportunities/{id}/`. Send only `version` and one `followup` object. The server locks the parent, checks scope and increments the parent version. Reload after a conflict. Assignment does not grant access.
+
+| action | Fields inside followup |
+| --- | --- |
+| create | kind, objective (160 characters maximum), due (ISO date), optional owner (`me` by default or `parent`) |
+| edit | id, objective, due, optional owner |
+| attempt | id, reason, optional new due date for an unanswered call |
+| call | id, reason as interaction summary, requires interaction access |
+| complete | id, reason for an `other` objective |
+| cancel | id, reason |
+
+Prospect kinds are `call`, `conversion` and `other`. Opportunities support `opportunity` and `other`. The kind stays fixed. An outcome closes pending tasks of the corresponding kind on that parent only. Recording a call closes one task by ID. A reason is at most 500 characters. Call summaries stay in interactions.
+
+GET `/api/prospects/follow-ups/` and `/api/opportunities/` accept `tasks=true`. Each result includes matching `tasks` with UUID, kind, objective, owner, due, state, history and closure fields where applicable. Pagination and count refer to matching parents. Filter by `task_state` (planned, today, late, completed, cancelled), `task_owner` (case-insensitive substring) and inclusive `task_from` / `task_to` dates in Africa/Tunis. Without task mode, the existing worklists retain their original semantics.
+
 [Work plan](TEAM_WORKPLAN.md) · [Canonical requirements](AICED_REQUIREMENTS.md)
 
 These are proposed information exchanges for planning and synthetic tests. They define no live endpoints, CARTHAGO fields or approved payload schema. Prefer existing service functions within a service. Respect existing service interfaces across deployment boundaries.

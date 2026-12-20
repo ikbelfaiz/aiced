@@ -12,6 +12,7 @@ from core.admission import AUTH_BARRIER
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from commercial.pipeline_contract import PipelineFilters,PipelineItem
+from commercial.followups import matching_tasks, today
 from commercial_store.models import Opportunity
 from internal_api.client import ServiceUnavailable
 from .access import peer,principal
@@ -87,6 +88,7 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
                for key in counts}
     count=0;rows=[]
     term=values.get('search','').casefold()
+    day = today().isoformat()
     iterator=iter(items.iterator(chunk_size=BATCH_SIZE))
     batches=0
     try:
@@ -102,6 +104,10 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
                 party=visible.get(str(item.party_id))
                 if party is None:continue
                 if term and not item.pipeline_text_match and not party['name_match']:continue
+                if values.get("tasks"):
+                    item.tasks = matching_tasks(item.followups, values, day)
+                    if not item.tasks:
+                        continue
                 counts[item.status]+=1
                 totals = amounts[item.status]
                 for key, amount in (("estimated", item.amount), ("actual", item.actual_amount)):
@@ -169,6 +175,10 @@ class PipelineView(APIView):
         scope_state=[]
         scope_parties(request.user,[],deadline,scope_state)  # required even for an empty database
         items=filter_period(Opportunity.objects.defer("transitions", "completion_reference"), values)
+        if values.get("tasks"):
+            items = items.filter(followups__isnull=False)
+        else:
+            items = items.defer("followups")
         if values.get('search'):
             term=values['search']
             # Keep PostgreSQL icontains for title/notes and Python casefold for

@@ -2,6 +2,7 @@
 
 from rest_framework import serializers
 from core.serializers import StrictSerializer
+from .followups import FollowupCommand
 
 STAGES = ("identified", "qualified", "proposal", "negotiation", "pending", "won", "lost")
 PROGRESS_FIELDS = ("stage", "opportunity_type", "next_action", "owner_name", "created_on",
@@ -9,6 +10,7 @@ PROGRESS_FIELDS = ("stage", "opportunity_type", "next_action", "owner_name", "cr
 
 
 class OpportunityInput(StrictSerializer):
+    followup = FollowupCommand(required=False)
     version = serializers.IntegerField(min_value=1, required=False)
     title = serializers.CharField(max_length=160)
     notes = serializers.CharField(max_length=5000, allow_blank=True, default="")

@@ -198,7 +198,7 @@ def transfer(conn, direction):
             "updated_at",
             "stage", "opportunity_type", "next_action", "owner_id", "owner_name",
             "created_on", "closed_on", "loss_reason", "actual_amount",
-            "completion_reference", "transitions",
+            "completion_reference", "transitions", "followups",
             "author_id",
             "party_id",
         ]

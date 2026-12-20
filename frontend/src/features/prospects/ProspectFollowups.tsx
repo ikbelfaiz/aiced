@@ -1,3 +1,4 @@
+import { FollowupWorkspace, NewFollowup } from './FollowupTasks';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -9,11 +10,15 @@ import { statusLabels as statuses } from './statuses';
 
 const schema=z.object({count:z.number(),next:z.string().nullable(),previous:z.string().nullable(),
   business_date:z.string(),business_timezone:z.string(),buckets:z.record(z.string(),z.number()),
-  results:z.array(z.object({id:z.string(),display_name:z.string(),status:z.string(),next_action:z.string(),next_action_date:z.string().nullable()}))});
+  results:z.array(z.object({can_edit:z.boolean().optional(),version:z.number().optional(),id:z.string(),display_name:z.string(),status:z.string(),next_action:z.string(),next_action_date:z.string().nullable()}))});
 const buckets:Record<string,string>={overdue:'En retard',today:'Aujourd’hui',upcoming:'À venir',unscheduled:'Sans date'};
 const calendarDate=(value:string)=>value.split('-').reverse().join('/');
 
 export function ProspectFollowups(){
+  return <FollowupWorkspace legacy={<LegacyFollowups/>}/>;
+}
+
+function LegacyFollowups(){
   const auth=useAuth();
   const [params,setParams]=useSearchParams();
   const appliedSearch = params.get('search') ?? '';
@@ -46,7 +51,7 @@ export function ProspectFollowups(){
       <p aria-label="Compteurs des échéances">{Object.entries(buckets).map(([key,label])=><span key={key}>{label} : {query.data.buckets[key]} · </span>)}</p>
       <p className="muted">Compteurs après recherche, statut et dates, avant le filtre d’échéance. Actualisation chaque minute.</p>
       {!query.data.results.length?<StatePanel kind="empty" title="Aucun prospect dans cette sélection">Modifiez les filtres ou qualifiez une prochaine action depuis la liste des prospects.</StatePanel>:
-        <div className="client-table-card"><div className="table-scroll" tabIndex={0} aria-label="Tableau des relances"><table className="history-table"><thead><tr>{['Prospect','Statut','Prochaine action','Date','Fiche'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{query.data.results.map(row=><tr key={row.id}><th scope="row">{row.display_name}</th><td>{statuses[row.status]}</td><td>{row.next_action||'Aucune action saisie'}</td><td>{row.next_action_date?<time dateTime={row.next_action_date}>{calendarDate(row.next_action_date)}</time>:'Sans date'}</td><td><Link className="text-link" to={`/clients/${row.id}`}>Ouvrir la fiche de {row.display_name}</Link></td></tr>)}</tbody></table></div>
+        <div className="client-table-card"><div className="table-scroll" tabIndex={0} aria-label="Tableau des relances"><table className="history-table"><thead><tr>{['Prospect','Statut','Prochaine action','Date','Fiche'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{query.data.results.map(row=><tr key={row.id}><th scope="row">{row.display_name}</th><td>{statuses[row.status]}</td><td>{row.next_action||'Aucune action saisie'}</td><td>{row.next_action_date?<time dateTime={row.next_action_date}>{calendarDate(row.next_action_date)}</time>:'Sans date'}</td><td><Link className="text-link" to={`/clients/${row.id}`}>Ouvrir la fiche de {row.display_name}</Link>{row.can_edit && row.version && <NewFollowup row={{id:row.id,version:row.version}} closed={row.status==="converted"} objective={row.next_action} due={row.next_action_date??""}/>}</td></tr>)}</tbody></table></div>
         <div className="pagination"><span>{query.data.count} prospect(s) · page {page}</span><div><label>Lignes par page <select aria-label="Lignes par page" value={params.get('page_size')??'8'} onChange={e=>filter('page_size',e.target.value)}>{[8,20,50].map(n=><option key={n}>{n}</option>)}</select></label><Button disabled={!query.data.previous} onClick={()=>go(page-1)}>Précédent</Button><Button disabled={!query.data.next} onClick={()=>go(page+1)}>Suivant</Button></div></div></div>}
     </>}
   </>;

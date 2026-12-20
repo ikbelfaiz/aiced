@@ -1,3 +1,4 @@
+import { NewFollowup } from '../prospects/FollowupTasks';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link,useSearchParams } from 'react-router-dom';
@@ -44,7 +45,7 @@ export function OpportunityPipeline(){
   function go(value:number){const next=new URLSearchParams(params);next.set('page',String(value));setParams(next);}
   if(!allowed)return <StatePanel kind="denied" title="Pipeline non autorisé">Les habilitations clients et opportunités sont requises.</StatePanel>;
   return <>
-    <div className="page-heading"><div><p className="page-eyebrow">AICED · COMMERCIAL</p><h1>Pipeline des opportunités</h1><p className="page-subtitle">Pilotez les échanges commerciaux dans votre périmètre autorisé.</p></div><Link to="/clients" className="button button-primary"><Plus size={16}/>Nouvelle opportunité</Link></div>
+    <Link className="text-link" to="/prospects/relances?suivi=opportunites">Suivi des opportunités</Link><div className="page-heading"><div><p className="page-eyebrow">AICED · COMMERCIAL</p><h1>Pipeline des opportunités</h1><p className="page-subtitle">Pilotez les échanges commerciaux dans votre périmètre autorisé.</p></div><Link to="/clients" className="button button-primary"><Plus size={16}/>Nouvelle opportunité</Link></div>
     <section className="pipeline-filters" aria-label="Filtres du pipeline"><form className="pipeline-search" onSubmit={e=>{e.preventDefault();filter('search',draft);}}><label className="sr-only" htmlFor="pipeline-search">Rechercher par dossier, titre ou notes</label><div className="pipeline-search-input"><Search size={16}/><input id="pipeline-search" placeholder="Rechercher une opportunité…" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)}/></div><Button type="submit">Rechercher</Button></form>
       <div className="pipeline-filter-fields"><label><span className="sr-only">Statut</span><select aria-label="Statut" value={params.get('status')??''} onChange={e=>filter('status',e.target.value)}><option value="">Tous les statuts</option>{Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <label>Trier par<select aria-label="Trier par" value={params.get('ordering')??'-updated_at'} onChange={e=>filter('ordering',e.target.value)}><option value="-updated_at">Modification récente</option><option value="updated_at">Modification ancienne</option><option value="title">Titre A–Z</option><option value="-title">Titre Z–A</option><option value="due_date">Échéance croissante</option><option value="-due_date">Échéance décroissante</option></select></label>
@@ -82,7 +83,7 @@ export function OpportunityPipeline(){
             {row.actual_amount && <p>Réalisé : {row.actual_amount} TND</p>}
             {row.notes && <details className="pipeline-card-notes"><summary>Lire les notes</summary><p className="history-notes">{row.notes}</p></details>}
             <div className="pipeline-card-date"><CalendarDays size={14}/><span>Échéance : {calendarDay(row.due_date)}</span></div>
-          </article>
+          {row.can_edit && <NewFollowup row={row} closed={row.status!=="open"} objective={row.next_action??""} due={row.due_date??""}/>}</article>
         ))}
         {!query.data.results.some(row=>row.status===status)&&<p className="pipeline-empty">Aucune carte sur cette page.</p>}</section>)}</div>
       <p className="pipeline-board-note">Cartes de la page courante · compteurs sur les résultats autorisés après recherche et avant filtre de statut · estimations commerciales déclarées.</p>

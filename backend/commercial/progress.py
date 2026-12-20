@@ -3,6 +3,7 @@ from django.db import models
 
 
 class OpportunityProgress(models.Model):
+    followups = models.JSONField(null=True)
     # Null represents missing historical facts. Never infer dates from updated_at.
     stage = models.CharField(max_length=20, null=True)
     opportunity_type = models.CharField(max_length=120, null=True)

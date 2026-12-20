@@ -70,6 +70,26 @@ class CommercialBoundaryTests(SecurityFixtures, TestCase):
                 save_opportunity(self.reader, party.pk, {"title": "Synthetic"})
         self.assertFalse(Opportunity.objects.exists())
 
+    def test_outcome_closes_only_explicitly_linked_followups(self):
+        def make_item():
+            item = save_opportunity(self.reader, self.own.pk, {"title": "Test"})
+            for kind in ("opportunity", "other"):
+                item = save_opportunity(self.reader, self.own.pk, {
+                    "version": item.version, "followup": dict(action="create", kind=kind,
+                    objective="Test", due="2027-01-01", owner="parent"),
+                }, item.pk)
+            return item
+        first, second = make_item(), make_item()
+        first = save_opportunity(self.reader, self.own.pk, {
+            "version": first.version, "stage":"lost", "loss_reason":"Test",
+        }, first.pk)
+        self.assertEqual([t["state"] for t in first.followups], ["cancelled", "pending"])
+        second.refresh_from_db()
+        self.assertEqual([t["state"] for t in second.followups], ["pending", "pending"])
+        receipt = VerifiedCompletion(self.own.pk, second.pk, "synthetic-b04", timezone.now(), None)
+        apply_verified_completion(second, receipt, self.reader)
+        self.assertEqual([t["state"] for t in second.followups], ["completed", "pending"])
+
     def test_verified_completion_applies_only_once_to_one_opportunity(self):
         first, second = [
             save_opportunity(self.reader, self.own.pk, {"title": title, "amount": "123.456"})

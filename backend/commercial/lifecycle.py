@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
+from types import SimpleNamespace
+from .followups import change_task, close_linked
 from zoneinfo import ZoneInfo
 from django.utils import timezone
 from rest_framework import serializers
@@ -51,12 +53,20 @@ def apply_verified_completion(item, evidence: VerifiedCompletion, actor):
         "effective_at": evidence.effective_at.isoformat(), "actor": actor.username, "reason": None,
     }]
     item.status = item.stage = "won"
+    close_linked(item, actor, "opportunity", "Opportunité concrétisée")
     item.version += 1
     return True
 
 
 def apply_change(item, values, actor):
     creating = item._state.adding
+    command = values.pop("followup", None)
+    if command:
+        if creating or values:
+            raise ValidationError("Modifiez la relance séparément sur une opportunité existante.")
+        owner = SimpleNamespace(pk=item.owner_id, username=item.owner_name) if item.owner_id and item.owner_name else None
+        change_task(item, actor, command, link="opportunity", owner=owner, closed=item.status != "open")
+        return
     now = timezone.now()
     today = now.astimezone(TUNIS).date()
     previous = item.stage or (item.status if item.status != "open" else None)
@@ -90,6 +100,8 @@ def apply_change(item, values, actor):
         setattr(item, field, value)
     if changed:
         item.closed_on = today if outcome == "lost" else None
+        if outcome == "lost":
+            close_linked(item, actor, "opportunity", "Opportunité perdue", cancelled=True)
     item.loss_reason = reason or None
     item.stage, item.status = stage, outcome
     if changed:

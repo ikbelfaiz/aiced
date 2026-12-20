@@ -10,6 +10,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.serializers import StrictSerializer
+from commercial.followups import FollowupCommand, change_task, close_linked
+from django.utils import timezone
 from iam_consumer.compat import Organization
 from identity.coordination import admit
 from identity.policies import organization_ids, require, grants
@@ -29,6 +31,7 @@ class AssessmentInput(StrictSerializer):
 
 
 class QualificationInput(StrictSerializer):
+    followup = FollowupCommand(required=False)
     assessment = AssessmentInput(required=False)
     version = serializers.IntegerField(min_value=1, required=False)
     source = serializers.CharField(max_length=120, allow_blank=True, required=False)
@@ -74,6 +77,8 @@ def save_revision(prospect, actor, previous, assessment):
 def create_prospect(actor, data, request=None):
     values = validate(ProspectCreateInput, data)
     qualification = values.pop("qualification", {})
+    if "followup" in qualification:
+        raise serializers.ValidationError("Enregistrez le prospect avant de créer une relance.")
     if "version" in qualification:
         raise serializers.ValidationError("Version interdite à la création.")
     org_id = values.get("organization_id")
@@ -103,10 +108,31 @@ def edit_prospect(actor, party_id, data, request=None):
     prospect = get_object_or_404(Prospect.objects.select_for_update(), party=party)
     values = validate(QualificationInput, data)
     check_version(prospect, values)
+    command = values.pop("followup", None)
+    if command:
+        if values:
+            raise serializers.ValidationError("Modifiez la relance séparément.")
+
+        def record_call(subject, summary):
+            from .workspace import save_activity
+            return save_activity(actor, party_id, "interactions", {
+                "kind": "call", "subject": subject, "notes": summary, "occurred_at": timezone.now(),
+            }, request=request)
+
+        change_task(prospect, actor, command, link="conversion",
+                    owner=party.assigned_to.user if party.assigned_to_id else None,
+                    closed=prospect.status == Prospect.Status.CONVERTED, record_call=record_call)
+        prospect.version += 1
+        prospect.save()
+        record("prospects.followup_updated", actor=actor, organization_id=party.organization_id,
+               target_id=party.pk, request=request)
+        return prospect
     previous = prospect.status
     assessment = values.pop("assessment", None)
     for key, value in values.items():
         setattr(prospect, key, value)
+    if previous != prospect.status and prospect.status == Prospect.Status.CONVERTED:
+        close_linked(prospect, actor, "conversion", "Prospect converti")
     prospect.version += 1
     save_revision(prospect, actor, previous, assessment)
     record(

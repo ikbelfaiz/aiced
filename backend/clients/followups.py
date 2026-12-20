@@ -11,9 +11,10 @@ from identity.policies import organization_ids
 from .models import Prospect
 from .prospects import prospect_queryset, ProspectOutput
 from .pagination import ClientPagination
+from commercial.followups import TaskFilters, matching_tasks
 
 
-class FollowupFilters(serializers.Serializer):
+class FollowupFilters(TaskFilters):
     search = serializers.CharField(max_length=200, required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=Prospect.Status.values, required=False, allow_blank=True)
     bucket = serializers.ChoiceField(choices=['overdue','today','upcoming','unscheduled'], required=False, allow_blank=True)
@@ -26,14 +27,21 @@ class FollowupFilters(serializers.Serializer):
     def validate(self, data):
         if data.get('date_from') and data.get('date_to') and data['date_from'] > data['date_to']:
             raise serializers.ValidationError('La date de début doit précéder la date de fin.')
-        return data
+        return super().validate(data)
+
+
+class FollowupRow(ProspectOutput):
+    tasks = serializers.ListField(child=serializers.DictField(), required=False)
+
+    class Meta(ProspectOutput.Meta):
+        fields = [*ProspectOutput.Meta.fields, "tasks"]
 
 
 class FollowupPage(serializers.Serializer):
     count = serializers.IntegerField()
     next = serializers.URLField(allow_null=True)
     previous = serializers.URLField(allow_null=True)
-    results = ProspectOutput(many=True)
+    results = FollowupRow(many=True)
     business_date = serializers.DateField()
     business_timezone = serializers.CharField()
     buckets = serializers.DictField(child=serializers.IntegerField())
@@ -58,6 +66,8 @@ class ProspectFollowupsView(APIView):
         if values.get('date_from'): items = items.filter(next_action_date__gte=values['date_from'])
         if values.get('date_to'): items = items.filter(next_action_date__lte=values['date_to'])
         today = timezone.localdate(timezone.now(), ZoneInfo('Africa/Tunis'))
+        if values.get("tasks"):
+            return task_page(request, items, values, today)
         buckets = {'overdue':Q(next_action_date__lt=today), 'today':Q(next_action_date=today),
                    'upcoming':Q(next_action_date__gt=today), 'unscheduled':Q(next_action_date__isnull=True)}
         # Counts respect every other filter and object scope, before bucket selection.
@@ -72,3 +82,23 @@ class ProspectFollowupsView(APIView):
         response = paginator.get_paginated_response(ProspectOutput(page,many=True,context={'request':request}).data)
         response.data.update(business_date=today.isoformat(),business_timezone='Africa/Tunis',buckets=counts)
         return response
+
+
+def task_page(request, items, values, day):
+    size = values.get("page_size", 8)
+    start = (values.get("page", 1) - 1) * size
+    count, rows = 0, []
+    # Only scoped parents enter this scan. Keep one page of matching groups.
+    for prospect in items.filter(followups__isnull=False).iterator(chunk_size=100):
+        tasks = matching_tasks(prospect.followups, values, day.isoformat())
+        if not tasks:
+            continue
+        if start <= count < start + size:
+            parent = ProspectOutput(prospect, context={"request": request}).data
+            rows.append({**parent, "tasks": tasks})
+        count += 1
+    paginator = ClientPagination()
+    paginator.paginate_queryset(range(count), request)
+    response = paginator.get_paginated_response(rows)
+    response.data.update(business_date=day.isoformat(), business_timezone="Africa/Tunis", buckets={})
+    return response

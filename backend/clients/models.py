@@ -44,6 +44,7 @@ class Prospect(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.NEW)
     next_action = models.CharField(max_length=160, blank=True)
     next_action_date = models.DateField(null=True, blank=True)
+    followups = models.JSONField(null=True)
     version = models.PositiveIntegerField(default=1)
     updated_at = models.DateTimeField(auto_now=True)
 

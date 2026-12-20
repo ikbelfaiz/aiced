@@ -1,5 +1,11 @@
 # Questions ouvertes et décisions provisoires
 
+## B04 — Relances Q10
+
+- L’affectation se limite provisoirement à soi-même ou au responsable de la fiche au moment du choix. Quelles délégations autoriser et faut-il réaffecter les relances lors d’un changement de responsable ?
+- Le contrôle des doublons compare la fiche, le type, l’objectif sans distinction de casse et la date parmi les relances ouvertes. Faut-il élargir ce contrôle aux dates différentes ?
+- Les prochaines actions historiques restent indépendantes. Aucun type de relance ne peut être déduit de leur texte libre. Les renouvellements et réclamations attendent leurs références et événements de clôture.
+
 ## B03 — Pipeline Q09
 
 - Confirmer le catalogue des types, les règles de réaffectation et de réouverture après perte. B03 utilise un type libre, le créateur comme responsable initial et une reprise manuelle par un éditeur autorisé.

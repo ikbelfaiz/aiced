@@ -5,9 +5,10 @@ from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema
 from internal_api.client import ServiceUnavailable
 from .contracts import STAGES
+from .followups import TaskFilters
 
 
-class PipelineFilters(serializers.Serializer):
+class PipelineFilters(TaskFilters):
     stage = serializers.ChoiceField(choices=STAGES, required=False)
     date_basis = serializers.ChoiceField(choices=["created_on", "closed_on"], default="created_on")
     date_from = serializers.DateField(required=False)
@@ -25,6 +26,7 @@ class PipelineFilters(serializers.Serializer):
 
 
 class PipelineItem(serializers.Serializer):
+    tasks = serializers.ListField(child=serializers.DictField(), required=False)
     stage = serializers.CharField(allow_null=True)
     opportunity_type = serializers.CharField(allow_null=True)
     owner_name = serializers.CharField(allow_null=True)
