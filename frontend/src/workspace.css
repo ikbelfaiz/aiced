@@ -513,7 +513,9 @@
 .prospect-metrics article > span,.prospect-metrics small { color:var(--muted,#6b7280); font-size:12px; }
 .prospect-metrics strong { font-size:28px; line-height:1.2; }
 .prospect-metrics strong.unavailable-value { font-size:18px; }
-.prospect-table { min-width:1100px; }
+.prospect-table { min-width:1030px; }
+.prospect-table :is(th, td) { overflow-wrap:anywhere; padding-inline:10px; }
+.prospect-table thead th:last-child { width:220px; }
 .pipeline-filter-fields input[type=date] { min-width:0; min-height:40px; border:1px solid var(--border); border-radius:8px; padding:0 10px; color:#475569; background:white; }
 .pipeline-total { display:grid; gap:4px; margin:10px 0 14px; color:#475569; font-size:12px; }
 .pipeline-total strong { font-size:16px; color:#183859; overflow-wrap:anywhere; }
@@ -524,7 +526,7 @@
 .opportunity-progress summary { color:var(--blue); cursor:pointer; font-weight:600; }
 .pipeline-facts { color:#526880; margin:8px 0; }
 .pipeline-card-amount { overflow-wrap:anywhere; }
-.prospect-table th:first-child { width:20%; }
+.prospect-table th:first-child { width:17%; }
 @media(max-width:900px) { .prospect-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:500px) { .prospect-metrics { grid-template-columns:1fr; } }
 .history-filters { display: block; padding: 20px; margin-bottom: 24px; }
@@ -558,7 +560,7 @@
 .agenda-layout .agenda-calendar { min-width:0; margin:0; padding:18px; }
 .agenda-week-scroll { max-width:100%; overflow-x:auto; }
 .agenda-scroll-hint { display:none; margin:0 0 12px; color:#718097; font-size:11px; }
-.agenda-week-table { min-width:780px; }
+.agenda-week-table { min-width:672px; }
 .agenda-week-header { display:grid; grid-template-columns:42px repeat(7,minmax(0,1fr)); align-items:center; margin-bottom:16px; }
 .agenda-week-header button { padding:14px 4px; color:#6b778c; font-size:11px; font-weight:600; text-transform:capitalize; border-radius:8px; }
 .agenda-week-header button.today { background:#edf5f7; color:var(--blue); }
@@ -588,7 +590,7 @@
 .agenda-today-list span { color:#7a8698; font-size:10px; }
 .agenda-month-total { display:block; margin-top:22px; font-size:24px; }
 .agenda-list-controls { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-@media(max-width:1050px) { .agenda-layout { grid-template-columns:minmax(0,1fr); } .agenda-sidebar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1310px) { .agenda-layout { grid-template-columns:minmax(0,1fr); } .agenda-sidebar { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .agenda-toolbar { align-items:flex-start; } .agenda-navigation strong { width:100%; } .agenda-toolbar-end { width:100%; justify-content:space-between; } .agenda-sidebar { grid-template-columns:1fr; } .agenda-layout .agenda-calendar { padding:12px; } .agenda-scroll-hint { display:block; } }
 .opportunity-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
 .pipeline-column { padding:16px; min-width:0; }
@@ -617,7 +619,6 @@
 .opportunity-board .pipeline-card { display:block; min-height:0; margin:0 0 12px; padding:16px; border:1px solid #e0e4eb; border-radius:12px; background:#fff; box-shadow:0 2px 5px rgba(28,46,75,.04); }
 .pipeline-card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:17px; }
 .pipeline-badge { padding:6px 9px; border-radius:6px; background:#eaf4f6; color:var(--blue); font-size:10px; font-weight:600; }
-.pipeline-open-icon { display:inline-flex; padding:4px; color:#718099; }
 .opportunity-board .pipeline-card h3 { margin:0 0 6px; font-size:13px; font-weight:600; color:#202633; }
 .opportunity-board .pipeline-card .pipeline-card-title { margin:0; color:#768399; font-size:11px; }
 .opportunity-board .pipeline-card .pipeline-card-amount { margin:20px 0 18px; color:var(--blue); font-size:19px; font-weight:600; }
@@ -640,7 +641,7 @@
 
 /* Campaign and interaction summaries use the same presentation as the commercial workspace. */
 .interaction-metrics,.campaign-metrics { margin-bottom: 24px; }
-.history-filters .pipeline-search-input { flex: 1; min-width: 0; }
+.history-filters .pipeline-search-input { flex: 1; min-width: 0; min-height: 40px; }
 .history-filters .pipeline-search-input input { border: 0; padding: 0; background: transparent; width: 100%; }
 .campaign-results > h2 { margin-bottom: 4px; }
 .campaign-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }

@@ -67,8 +67,8 @@ export function OpportunityPipeline(){
           <article className="pipeline-card" key={row.id}>
             <div className="pipeline-card-top">
               <span className="pipeline-badge">{stageLabel(row.stage, row.status)}</span>
-              <Link className="pipeline-open-icon" aria-label={`${row.can_edit?'Ouvrir / modifier':'Ouvrir'} : ${row.title}`}
-                to={`/clients/${row.party_id}?onglet=opportunities&opportunite=${row.id}`}><ArrowUpRight size={17}/></Link>
+              <Link className="button button-text" aria-label={`${row.can_edit?'Ouvrir / modifier':'Ouvrir'} : ${row.title}`}
+                to={`/clients/${row.party_id}?onglet=opportunities&opportunite=${row.id}`}>Ouvrir <ArrowUpRight size={16}/></Link>
             </div>
             <h3>{row.party_name}</h3>
             <p className="pipeline-card-title">{row.title}</p>

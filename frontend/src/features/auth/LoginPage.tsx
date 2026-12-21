@@ -57,7 +57,7 @@ export function LoginPage() {
           {error && <p role="alert" className="form-error">{error}</p>}
           <Button variant="primary" className="login-submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? 'Connexion en cours…' : 'Connexion'}<ArrowRight size={18} /></Button>
         </form>
-        <p className="registration-signin">Pas encore de compte ? <Link className="text-link" to="/inscription">Cr?er un compte</Link></p>
+        <p className="registration-signin">Pas encore de compte ? <Link className="text-link" to="/inscription">Créer un compte</Link></p>
         <div className="login-security"><LockKeyhole size={17} /><p>Accès réservé aux collaborateurs habilités. Vos données et celles de vos clients restent confidentielles.</p></div>
       </div>
       <footer className="login-footer"><div><span>Besoin d’aide ?</span><button className="text-link" onClick={() => setHelp(true)}>Contacter l’administrateur</button></div><p>© 2026 AICED{import.meta.env.DEV ? ' · Développement — données synthétiques uniquement' : ''}</p></footer>

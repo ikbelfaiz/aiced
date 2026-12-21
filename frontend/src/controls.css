@@ -1,0 +1,289 @@
+/* Shared controls for the CRM, including older screens that use native buttons. */
+:root {
+  --control-ink: var(--navy);
+  --control-line: #aebfc9;
+  --control-tint: #f8f9fc;
+  --control-active: var(--blue);
+  --control-hover: var(--navy);
+  --copy-secondary: var(--muted);
+  --control-radius: 8px;
+  --label-size: 13px;
+}
+
+.button, button.text-link, .page-trail button, .commercial-tabs a,
+.workspace-tabs button, .agenda-view-switch button,
+.workspace-main .icon-button, .dialog .icon-button, .agenda-arrow, .page-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--control-radius);
+  background: white;
+  color: var(--control-ink);
+  font: 600 var(--label-size)/1.35 Inter, sans-serif;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  transition: background-color .14s, border-color .14s, color .14s;
+}
+
+.button > svg, .icon-button > svg { flex: none; }
+.workspace-main .icon-button, .dialog .icon-button, .agenda-arrow, .page-button {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px;
+  flex: none;
+}
+.workspace-card > .button, .investment-card .pagination .button,
+.filter-summary button.text-link, .managerial-kpi button.text-link {
+  font-size: var(--label-size);
+}
+.button-text, button.text-link, .page-trail button,
+.workspace-main details > summary {
+  background: var(--control-tint);
+  padding: 7px 11px;
+  min-height: 34px;
+}
+.workspace-main details > summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+  border: 1px solid var(--control-line);
+  border-radius: var(--control-radius);
+  color: var(--control-ink);
+  font-size: var(--label-size);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.workspace-main details[open] > summary {
+  margin-bottom: 10px;
+  background: #edf5f7;
+  border-color: var(--control-active);
+}
+a.text-link, .page-trail a {
+  color: var(--blue);
+  font-size: var(--label-size);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+}
+a.text-link:hover, .page-trail a:hover {
+  color: var(--navy);
+  text-decoration-thickness: 2px;
+}
+
+.workspace-tabs, .agenda-view-switch, .commercial-tabs {
+  gap: 6px;
+  flex-wrap: wrap;
+  border: 0;
+  overflow: visible;
+  white-space: normal;
+}
+.workspace-tabs button, .agenda-view-switch button, .commercial-tabs a {
+  padding: 8px 12px;
+}
+:where(.button, button.text-link, .page-trail button, .commercial-tabs a,
+    .workspace-tabs button, .agenda-view-switch button, .workspace-main .icon-button,
+    .dialog .icon-button, .agenda-arrow, .page-button, .workspace-main details > summary):hover:not(:disabled) {
+  background: #edf5ff;
+  border-color: var(--control-active);
+  color: var(--control-hover);
+}
+.workspace-main details > summary:hover, .agenda-week-header button:hover,
+.agenda-grid button:hover, .workspace-main .icon-button:hover, .dialog .icon-button:hover {
+  background: #edf5ff;
+  border-color: var(--control-active);
+  color: var(--control-hover);
+}
+.agenda-week-header button {
+  border: 1px solid var(--control-line);
+  margin-inline: 2px;
+  color: var(--control-ink);
+  font-size: 12px;
+}
+.agenda-week-header button.today, .agenda-grid button.agenda-selected {
+  border-color: var(--control-active);
+  background: #edf5f7;
+  color: var(--control-hover);
+}
+.button.button-primary, .workspace-tabs button:is(.selected, [aria-current="page"]),
+.agenda-view-switch button.selected {
+  --control-active: var(--green);
+  --control-hover: color-mix(in srgb, var(--green) 82%, var(--navy));
+}
+.button.button-primary, .workspace-tabs button:is(.selected, [aria-current="page"]),
+.agenda-view-switch button.selected, .commercial-tabs a.active {
+  color: white;
+  background: var(--control-active);
+  border-color: var(--control-active);
+  font-weight: 600;
+}
+.button.button-primary:hover:not(:disabled),
+.workspace-tabs button:is(.selected, [aria-current="page"]):hover:not(:disabled),
+.agenda-view-switch button.selected:hover:not(:disabled), .commercial-tabs a.active:hover:not(:disabled) {
+  color: white;
+  background: var(--control-hover);
+  border-color: var(--control-hover);
+}
+button.button:disabled, button.text-link:disabled, .page-button:disabled {
+  color: #626f7d;
+  background: #f2f4f6;
+  border-color: #d2dbe2;
+  opacity: 1;
+  cursor: not-allowed;
+}
+:is(.workspace-main, .dialog) :is(button, a, summary, input, textarea, select):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+:is(.workspace-main, .dialog) :is(input, textarea, select):focus-visible {
+  outline-offset: 1px;
+}
+
+/* Keep dense tables compact and use the same hierarchy across old and new cards. */
+.workspace-main, .dialog {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.workspace-main h1 { font-size: clamp(22px, 2vw, 28px); overflow-wrap: anywhere; }
+.workspace-main :where(h2), .workspace-main .card h2, .directory-heading h2 {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.workspace-main :where(h3), .campaign-draft h3 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.workspace-main :is(.page-subtitle, .card-subtitle, .availability-note, .profile-data p,
+                     .workspace-activities > article, .campaign-dates, .profile-contact) {
+  font-size: var(--label-size);
+  line-height: 1.55;
+}
+.workspace-main :is(.profile-data small, .workspace-activities small, .client-reference,
+                    .client-meta-row > div > span:not(.badge), .pagination, .agenda-month-label) {
+  color: var(--copy-secondary);
+  font-size: 12px;
+}
+.workspace-main :is(table, tbody th > strong, td > strong) { font-size: 13px; }
+.workspace-main thead th { font-size: 12px; font-weight: 600; color: var(--copy-secondary); }
+.workspace-main td .badge { font-size: 11px; }
+.workspace-main tbody tr:hover { background: #f5f9fa; }
+.workspace-main :is(.pagination, .pagination > div, .heading-actions, .client-meta-row,
+                     .client-meta-row > div, .activity-title, .campaign-card-top) { flex-wrap: wrap; }
+.workspace-main .pagination > div { max-width: 100%; }
+.row-actions, .filter-summary, .login-options, .editor-actions, .pipeline-card-top {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.row-actions {
+  display: flex;
+  gap: 6px;
+  min-width: 190px;
+}
+.filter-summary { font-size: var(--label-size); }
+.filter-summary:empty { display: none; }
+.pipeline-card-top { gap: 6px; }
+.opportunity-board .pipeline-card :is(.pipeline-card-title, .pipeline-card-date, .pipeline-card-notes) {
+  color: var(--copy-secondary);
+  font-size: 12px;
+}
+.workspace-main .client-detail-link { white-space: nowrap; }
+.row-actions .button, .row-actions .text-link { font-size: 12px; padding: 6px 8px; }
+.row-actions .text-link { padding-inline: 0; }
+.workspace-main h1 + .workspace-tabs { margin-top: 16px; }
+.workspace-main .availability-note + .primary-metrics { margin-top: 18px; }
+.workspace-main :is(.pipeline-filter-fields label, .pipeline-filter-fields select,
+                    .pipeline-search-input input, .pipeline-board-note) { font-size: 13px; }
+.workspace-main .pipeline-search-input:focus-within {
+  outline: 3px solid var(--control-active);
+  outline-offset: 1px;
+}
+.workspace-main .pipeline-search-input input:focus-visible { outline: none; }
+.case-measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px,100%), 1fr));
+  gap: 16px;
+  color: var(--copy-secondary);
+  font-size: var(--label-size);
+}
+.case-measures dd { margin: 4px 0 0; font-size: 19px; font-weight: 600; color: var(--navy); }
+.case-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--copy-secondary);
+  font-size: var(--label-size);
+}
+.workspace-main .workspace-activities article > div { overflow-wrap: anywhere; }
+.workspace-main .workspace-activities article > div.flex { align-items: center; }
+.workspace-main article.card > details { margin-top: 12px; }
+.workspace-main .campaign-draft > p + p { margin-top: 5px; }
+.workspace-main .campaign-draft > a + .button { margin-inline-start: 10px; }
+
+.editor-form label, .history-filter-fields label, .history-search label,
+.agenda-reminder-scope {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--label-size);
+  font-weight: 500;
+  color: #33475b;
+}
+.editor-form :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])),
+.history-filter-fields :is(select, input:not([type="checkbox"], [type="radio"])),
+.agenda-search input, .agenda-reminder-scope select, .agenda-month-label input {
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #aebfc9;
+  border-radius: var(--control-radius);
+  background: white;
+  color: var(--navy);
+  font: 400 14px/1.45 Inter, sans-serif;
+}
+.history-filter-fields label > :is(input, select) { width: 100%; }
+.agenda-search { max-width: 100%; }
+.agenda-reminder-scope { display: grid; gap: 6px; }
+.editor-form input[type="file"]::file-selector-button {
+  padding: 5px 9px;
+  margin-right: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--control-line);
+  background: var(--control-tint);
+  color: var(--control-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .workspace-main .workspace-activities > article { flex-wrap: wrap; }
+  .workspace-activities > article > div.flex { flex-basis: 100%; }
+  .workspace-main .button, .dialog .button { min-height: 42px; }
+  .workspace-tabs button, .agenda-view-switch button, .commercial-tabs a {
+    flex: 1 1 auto;
+    padding: 9px 10px;
+  }
+  .workspace-main .history-filter-fields label { width: 100%; }
+  .agenda-search input { flex: 1 1 150px; }
+  .workspace-main .campaign-draft > a + .button { margin: 8px 0 0; display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, button.text-link, .page-trail button, .commercial-tabs a, .workspace-tabs button,
+  .agenda-view-switch button, .workspace-main .icon-button, .dialog .icon-button,
+  .agenda-arrow, .page-button { transition: none; }
+}
