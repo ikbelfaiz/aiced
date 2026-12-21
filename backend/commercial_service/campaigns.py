@@ -1,9 +1,9 @@
-"""Private-to-creator manual drafts. No client IDs, targeting execution or sending."""
+"""Creator-scoped planning. No customer targeting, messaging or financial execution."""
 from uuid import UUID
 from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q,F
+from django.db.models import Q,F,Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied,ValidationError
@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.admission import barrier
-from commercial.campaign_contract import CampaignInput,CampaignOutput,CampaignFilters
+from commercial.campaign_contract import ACTION_TYPES, STATES, CampaignInput,CampaignOutput,CampaignFilters
 from commercial_store.models import CampaignDraft,ActorRef
 from internal_api.client import ServiceUnavailable
 from .access import principal
@@ -49,12 +49,61 @@ def permissions(data,write=False):
 
 
 def visible(actor,orgs):
-    return CampaignDraft.objects.filter(creator_id=actor.pk,organization_id__in=orgs)
+    return CampaignDraft.objects.filter(creator_id=actor.pk,organization_id__in=orgs).select_related("creator")
 
 
-def output(item,managed):
-    item.can_edit=item.organization_id in managed
+def counts(items):
+    return items.aggregate(**{key:Count("pk",filter=Q(status=key)) for key in STATES})
+
+
+def children(item):
+    return item.actions.filter(creator_id=item.creator_id,organization_id=item.organization_id,kind="action")
+
+
+def output(item,managed,progress=None):
+    item.can_edit=item.organization_id in managed and item.status in ("planned","ongoing")
+    item.progress={}
+    if item.kind=="campaign" and item.status!="draft":
+        item.progress=counts(children(item)) if progress is None else progress.get(item.pk,dict.fromkeys(STATES,0))
     return CampaignOutput(item).data
+
+
+def apply_plan(item, values, parent, actor):
+    creating=item._state.adding
+    transition=values.pop("transition",None)
+    reason=values.pop("reason","")
+    if item.status not in ("planned","ongoing"):
+        raise ValidationError("Cette fiche est en lecture seule.")
+    if parent and parent.status not in ("planned","ongoing"):
+        raise ValidationError("La campagne n’est pas ouverte.")
+    if transition:
+        if creating or values:
+            raise ValidationError("Enregistrez les modifications avant de changer le statut.")
+        if transition=="start" and item.status!="planned":
+            raise ValidationError("Activité déjà démarrée.")
+        if transition=="complete" and item.status!="ongoing":
+            raise ValidationError("Démarrez cette activité avant de la terminer.")
+        if transition=="cancel" and not reason:
+            raise ValidationError("Précisez le motif d’annulation.")
+        if transition!="cancel" and parent and parent.status!="ongoing":
+            raise ValidationError("Démarrez d’abord la campagne.")
+        if transition!="start" and item.kind=="campaign" and children(item).filter(status__in=["planned","ongoing"]).exists():
+            raise ValidationError("Terminez ou annulez les actions ouvertes avant la clôture.")
+        item.status={"start":"ongoing","complete":"completed","cancel":"cancelled"}[transition]
+    else:
+        if reason or not values:
+            raise ValidationError("Modification invalide.")
+        for key,value in values.items():
+            setattr(item,key,value)
+        if item.planned_start and item.planned_end and item.planned_end<item.planned_start:
+            raise ValidationError({"planned_end":"La fin doit être postérieure ou égale au début."})
+        if item.kind=="action":
+            if item.category not in ACTION_TYPES or not item.planned_end or not item.objective:
+                raise ValidationError("Indiquez le type, l’objectif et l’échéance de l’action.")
+            if item.targeting_notes:
+                raise ValidationError("Le ciblage est indisponible.")
+    item.history.append(dict(at=timezone.now().isoformat(),actor=actor.username,status=item.status,
+        event=transition or ("create" if creating else "edit"),reason=reason))
 
 
 class CampaignBase(APIView):
@@ -84,13 +133,26 @@ class CampaignsView(CampaignBase):
         actor,orgs,managed,_=self.actor(request)
         filters=CampaignFilters(data=request.query_params);filters.is_valid(raise_exception=True)
         values=filters.validated_data;items=visible(actor,orgs)
+        kind=values.get("kind","campaign")
+        items=items.filter(status="draft") if kind=="archive" else items.filter(kind=kind).exclude(status="draft")
+        if "parent_id" in values:
+            items=items.filter(parent_id=values["parent_id"])
         if values.get('search'):
-            term=values['search'];items=items.filter(Q(name__icontains=term)|Q(description__icontains=term)|Q(targeting_notes__icontains=term))
+            term=values['search'];items=items.filter(Q(name__icontains=term)|Q(description__icontains=term)|Q(targeting_notes__icontains=term)|Q(objective__icontains=term)|Q(category__icontains=term))
+        totals=counts(items)
+        if "status" in values:
+            items=items.filter(status=values["status"])
         ordering=values.get('ordering','-updated_at');field=F(ordering.lstrip('-'))
         items=items.order_by(field.desc(nulls_last=True) if ordering.startswith('-') else field.asc(nulls_last=True),'id')
         paginator=PipelinePagination();page=paginator.paginate_queryset(items,request)
-        response=paginator.get_paginated_response([output(item,managed) for item in page])
-        response.data.update(metadata())
+        progress={}
+        if kind=="campaign" and page:
+            linked=visible(actor,orgs).filter(kind="action",parent_id__in=[row.pk for row in page],
+                                              organization_id=F("parent__organization_id"))
+            for row in linked.order_by().values("parent_id","status").annotate(total=Count("id")):
+                progress.setdefault(row["parent_id"],dict.fromkeys(STATES,0))[row["status"]]=row["total"]
+        response=paginator.get_paginated_response([output(item,managed,progress) for item in page])
+        response.data.update(metadata(),totals=totals)
         self.fresh(request,actor,orgs,managed=managed)
         return response
 
@@ -107,23 +169,36 @@ class CampaignsView(CampaignBase):
         actor,orgs,managed,_=self.actor(request,write=True)
         schema=CampaignInput(data=request.data,partial=campaign_id is not None);schema.is_valid(raise_exception=True)
         values=dict(schema.validated_data)
+        parent=None
         if campaign_id:
-            if 'organization_id' in values:raise ValidationError({'organization_id':'Organisation immuable.'})
-            item=get_object_or_404(visible(actor,orgs).select_for_update(),pk=campaign_id)
+            if {"organization_id","kind","parent_id"} & values.keys():
+                raise ValidationError("Organisation, nature et rattachement immuables.")
+            candidate=get_object_or_404(visible(actor,orgs),pk=campaign_id)
+            org=candidate.organization_id
+            parent_id=candidate.parent_id
+        else:
+            org=values.pop("organization_id")
+            if org not in orgs:raise PermissionDenied()
+            parent_id=values.pop("parent_id",None)
+            if parent_id and values.get("kind")!="action":
+                raise ValidationError("Seule une action peut être rattachée à une campagne.")
+        # Lock the parent before every linked write so closure cannot race a new task.
+        locked=visible(actor,[org]).select_for_update(of=("self",))
+        if parent_id:
+            parent=get_object_or_404(locked,pk=parent_id,kind="campaign")
+        if campaign_id:
+            item=get_object_or_404(locked,pk=campaign_id)
             if values.pop('version',None)!=item.version:raise Conflict()
         else:
             if 'version' in values:raise ValidationError({'version':'Interdite à la création.'})
-            org=values.pop('organization_id',None)
-            if org not in orgs:raise PermissionDenied()
             if not values.get('name'):raise ValidationError({'name':'Ce champ est obligatoire.'})
             creator,_=ActorRef.objects.get_or_create(pk=actor.pk,defaults={'username':actor.username})
-            item=CampaignDraft(organization_id=org,creator=creator)
-        start=values.get('planned_start',item.planned_start);end=values.get('planned_end',item.planned_end)
-        if start and end and end<start:raise ValidationError({'planned_end':'La fin doit être postérieure ou égale au début.'})
-        for key,value in values.items():setattr(item,key,value)
+            item=CampaignDraft(organization_id=org,creator=creator,parent=parent,kind=values.pop("kind","campaign"))
+        apply_plan(item,values,parent,actor)
         if campaign_id:item.version+=1
         self.fresh(request,actor,orgs,write=True)
         item.save()
+        # Retain the signed Commercial audit code accepted by IAM. History carries the actual transition.
         if record('commercial.campaign_draft_saved',actor=actor,organization_id=item.organization_id,target_id=item.pk,request=request) is None:
             raise RuntimeError('Required campaign audit missing')
         return Response(output(item,managed),status=200 if campaign_id else 201)

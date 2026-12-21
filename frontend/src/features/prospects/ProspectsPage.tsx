@@ -69,6 +69,11 @@ export function ProspectsPage() {
   const page = Math.max(1, Number(params.get("page")) || 1);
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
+    // The router can still be committing the final keystroke when the status changes.
+    if (key !== "recherche") {
+      if (search) next.set("recherche", search);
+      else next.delete("recherche");
+    }
     next.delete("page");
     if (value) next.set(key, value);
     else next.delete(key);
@@ -276,6 +281,7 @@ export function ProspectsPage() {
                       </Badge>
                     </td>
                     <td>
+                      <div className="row-actions">
                       {row.can_edit && (
                         <>
                           <Button variant="text" onClick={() => setQualifying(row)}>Qualifier</Button>
@@ -289,6 +295,7 @@ export function ProspectsPage() {
                       >
                         Opportunités →
                       </Link>}
+                      </div>
                     </td>
                   </tr>
                 ))}

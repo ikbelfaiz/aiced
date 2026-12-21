@@ -7,7 +7,17 @@ from core.serializers import StrictSerializer
 from internal_api.client import ServiceUnavailable
 
 
+ACTION_TYPES = ("call","email","visit","followup","proposal","renewal")
+STATES = ("planned","ongoing","completed","cancelled")
+
+
 class CampaignInput(StrictSerializer):
+    kind=serializers.ChoiceField(choices=["campaign","action"],required=False)
+    parent_id=serializers.UUIDField(required=False)
+    category=serializers.CharField(max_length=100,required=False)
+    objective=serializers.CharField(max_length=500,required=False)
+    transition=serializers.ChoiceField(choices=["start","complete","cancel"],required=False)
+    reason=serializers.CharField(max_length=500,required=False)
     organization_id=serializers.UUIDField(help_text='Organisation à la création uniquement ; immuable ensuite.')
     name=serializers.CharField(max_length=160)
     description=serializers.CharField(max_length=5000,allow_blank=True,required=False)
@@ -18,6 +28,13 @@ class CampaignInput(StrictSerializer):
 
 
 class CampaignOutput(serializers.Serializer):
+    kind=serializers.CharField()
+    parent_id=serializers.UUIDField(allow_null=True)
+    category=serializers.CharField()
+    objective=serializers.CharField()
+    owner=serializers.CharField(source="creator.username")
+    history=serializers.ListField(child=serializers.DictField())
+    progress=serializers.DictField(child=serializers.IntegerField())
     id=serializers.UUIDField()
     organization_id=serializers.UUIDField()
     creator_id=serializers.UUIDField()
@@ -26,7 +43,7 @@ class CampaignOutput(serializers.Serializer):
     targeting_notes=serializers.CharField(allow_blank=True)
     planned_start=serializers.DateField(allow_null=True)
     planned_end=serializers.DateField(allow_null=True)
-    status=serializers.CharField(help_text='Toujours draft ; aucune activation disponible.')
+    status=serializers.CharField()
     version=serializers.IntegerField()
     created_at=serializers.DateTimeField()
     updated_at=serializers.DateTimeField()
@@ -34,6 +51,9 @@ class CampaignOutput(serializers.Serializer):
 
 
 class CampaignFilters(serializers.Serializer):
+    kind=serializers.ChoiceField(choices=["campaign","action","archive"],required=False)
+    parent_id=serializers.UUIDField(required=False)
+    status=serializers.ChoiceField(choices=STATES,required=False)
     search=serializers.CharField(max_length=200,allow_blank=True,required=False)
     ordering=serializers.ChoiceField(choices=['-updated_at','updated_at','name','-name','planned_start','-planned_start'],required=False)
     page=serializers.IntegerField(min_value=1,required=False)
@@ -41,6 +61,7 @@ class CampaignFilters(serializers.Serializer):
 
 
 class CampaignPage(serializers.Serializer):
+    totals=serializers.DictField(child=serializers.IntegerField())
     count=serializers.IntegerField()
     next=serializers.URLField(allow_null=True)
     previous=serializers.URLField(allow_null=True)

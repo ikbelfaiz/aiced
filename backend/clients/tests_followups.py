@@ -67,6 +67,9 @@ class FollowupTests(TestCase):
         self.assertEqual(send(5, action="complete", id=tasks()[0]["id"], reason="Test").status_code, 400)
         self.assertEqual(self.client.patch(url, {"version":5, "status":"converted"}, format="json").status_code, 200)
         self.assertEqual([t["state"] for t in tasks()], ["completed", "late", "late", "late"])
+        archived = self.get("tasks=true&task_archive=true&task_mine=true").json()
+        self.assertEqual(len(archived["results"][0]["tasks"]), 1)
+        self.assertEqual(len(self.get("tasks=true&task_archive=false").json()["results"][0]["tasks"]), 3)
         task_id = tasks()[2]["id"]
         self.assertEqual(send(6, action="attempt", id=task_id, reason="Sans réponse", due="2099-01-02").status_code, 200)
         self.assertEqual(tasks()[2]["state"], "planned")

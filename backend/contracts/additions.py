@@ -8,6 +8,12 @@ ADDITIONAL_ROUTES += [{'path':'/api/clients/<uuid:party_id>/source-mapping-previ
 
 
 ADDITIONAL_ROUTES += [{'path':'/api/prospects/<uuid:party_id>/history/','methods':['GET']}]
+ADDITIONAL_ROUTES += [
+    {'path':'/api/clients/renewals/', 'methods':['GET','POST']},
+    {'path':'/api/clients/renewals/<uuid:renewal_id>/', 'methods':['PATCH']},
+    {'path':'/api/clients/cases/', 'methods':['GET','POST']},
+    {'path':'/api/clients/cases/<uuid:case_id>/', 'methods':['PATCH']},
+]
 
 def expected_public_routes(baseline):
     """Ordered Django routes including registration, import jobs and the web UI."""

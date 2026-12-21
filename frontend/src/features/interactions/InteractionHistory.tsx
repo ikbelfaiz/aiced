@@ -62,7 +62,8 @@ export function InteractionHistory() {
         <tbody>{query.data.results.map(row=><tr key={row.id}>
           <th scope="row">{row.party_name}<span className="client-reference">{row.is_prospect?'Prospect AICED':'Client'} · Identifiant interne {row.party_id.slice(0,8)}</span></th>
           <td><Badge tone="blue">{kinds[row.kind]??row.kind}</Badge></td><td>{row.author_name}</td><td><time dateTime={row.occurred_at}>{date(row.occurred_at)}</time></td>
-          <td><strong>{row.subject}</strong>{row.notes&&<details><summary>Lire le compte rendu</summary><p className="history-notes">{row.notes}</p></details>}</td>
+          <td><strong>{row.subject}</strong>{row.notes&&<details><summary>Lire le compte rendu</summary><p className="history-notes">{row.notes}</p></details>}
+            {row.kind==='visit' && <Link className="text-link" to={`/clients/${row.party_id}?onglet=interactions&visite=${row.id}`}>Voir la visite</Link>}</td>
           <td><Link className="text-link" to={`/clients/${row.party_id}?onglet=interactions`}>Ouvrir la fiche de {row.party_name}</Link></td>
         </tr>)}</tbody>
       </table></div><div className="pagination"><span>{query.data.count} interaction(s) · page {page}</span><div>

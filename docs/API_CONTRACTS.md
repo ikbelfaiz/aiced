@@ -1,5 +1,50 @@
 # Cross-domain contracts
 
+## B09 · Customer service · local review
+
+Client owns `GET/POST /api/clients/cases/` and versioned `PATCH /api/clients/cases/{case_id}/`. The three kinds are `complaint`, `request` and `suggestion`. A request PATCH with version, escalate (reason) and category creates one linked complaint (201). Fetch the request again for its new version. Feedback is a separate versioned PATCH. No implicit source writes.
+
+- C3 reads `metrics` before pagination on the authorized filtered population. Filter by receipt dates with `date_from` and `date_to`. Omit kind to pool registers. Use `positive` and `responses` for CSAT. Null ratios mean no denominator. Case response coverage uses all selected cases provisionally.
+- C4 uses `reminder_from`, `reminder_to`, `mine` (handler) and `archive` (terminal state). The case remains the only task record. Authorization is reapplied on every request. Assignment alone grants no access.
+
+## B08 · Q13 Commercial planning · v2
+
+The existing `/api/campaigns/` collection defaults to the current creator’s campaigns, excluding actions and legacy drafts. Use `kind=action` for tasks, optional `parent_id` for a campaign or `kind=archive` for read-only preparations. Search precedes status totals. The status filter and pagination apply after totals. Campaign progress counts only linked actions by status. This updates the semantics of the existing count used in activity reporting.
+
+POST creates a planned record. An action accepts category `call`, `email`, `visit`, `followup`, `proposal` or `renewal`, an objective and a planned_end date. A campaign accepts a text category. For example, a standalone synthetic action uses the authorized organization UUID from context with `{"kind":"action","category":"call","objective":"Test","name":"Exemple","planned_end":"2030-01-01"}`. Add parent_id only at creation and only for an accessible campaign in that organization.
+
+PATCH `/api/campaigns/{id}/` with the current version and either edits or a transition. Use `start`, `complete` or `cancel`. Cancellation requires reason. Completed or cancelled items are read-only. Closing a campaign requires closing outstanding actions first. Starting a task in a campaign requires an ongoing campaign. Actions are tasks only. No interaction or financial event is generated.
+
+The existing signed audit identifier `commercial.campaign_draft_saved` remains for IAM compatibility. Status history records the actual transition. C5 has no live selection or communication-preference feed. Do not infer eligible customers, sends or conversion from task counts.
+
+## B07 · Q06 renewals · v1
+
+Client CRM owns `/api/clients/renewals/`. Read access requires both `clients.view` and `clients.view_financial` on the same customer. Writes also require `clients.update_crm`. Assignment grants no access. Prospect records are excluded. Account IDs are internal UUIDs of existing authorized projections. The API never writes to a source account.
+
+- POST a party ID, reference, product and due date. Optionally specify either account_id or operational_id, reminder and owner (`me` or `party`). A reference identifies a commitment within a customer, ignoring case. No schedule is inferred from a product.
+- GET accepts party_id, mine, search, date_from and date_to (inclusive contractual dates), reminder_from, reminder_to, archive and pagination. Both date pairs are optional. Agenda filters on the reminder date. The business day is in Africa/Tunis.
+- **C3 for Developer A.** Read `cohort.due`, `cohort.renewed` and `cohort.rate` on the authorized population before pagination, archive and reminder filters. The rate is a percentage or null for no commitments. A synthetic response for one renewal out of two is `{"due":2,"renewed":1,"rate":50}`. Realizations are counted by the commitment due date, including late completion. Results use outcomes recorded at query time. Historical snapshots are unavailable. Keep the rate separate from account openings.
+- PATCH `/api/clients/renewals/{renewal_id}/` with the current version and one action. `edit` accepts product, due, reminder or owner. `renew` requires effective (no future dates). `decline` requires reason. Stale versions return 409. Both final outcomes freeze the commitment and close or cancel only its own reminder. The commitment UUID is the stable reminder key. There is no delete or automatic rollover.
+
+## B06 · Q12 visit reports · v1
+
+The Client service owns visit reports. Existing interaction view and manage permissions and object scope apply. POST to `/api/clients/{party_id}/interactions/` with kind `visit`, subject, occurred_at, notes (summary) and a visit object. A synthetic example of that object follows.
+
+```json
+{"place":"Site test","objective":"Démonstration","needs":"","products":"","opportunities":"","result":"Présentation réalisée"}
+```
+
+Optional fields include paired `next_action` and `due` (ISO date) and one `attachment` with name and plain text. An attachment is part of the scoped report. The server supplies the original agent and uses that agent for next-action responsibility. PATCH requires the current interaction version. Send the full visit object when revising structured fields. The workspace exposes previous snapshots under `visit_history`. Older narratives are preserved.
+
+PATCH a linked Agenda visit with version, action `complete`, summary and visit object. The interaction and appointment closure commit together. Use `absent` or `cancel` with version and reason in summary for non-completions. These never create interactions. C3 reads completed interactions only. Subsequent calls, B04 prospect reminders and opportunities require separate authorized saves. No new cross-service write or compliance approval is introduced.
+
+## B05 · Q11 additive agenda changes · v1
+
+- GET `/api/agenda/` defaults to pending appointments. Use `archive=true` for completed and cancelled events by scheduled date. Existing day, month, search and pagination remain. `view=day` with no dates uses the business day. Only the creator can read or change a booking. A linked record also requires current CRM and interaction scope.
+- GET `/api/agenda/context/?search=Test` returns up to 20 writable records for a search of 2–200 characters. Set optional `party_id` on creation or an unlinked booking. A linked record cannot be replaced. The API kind `internal` represents a private meeting and excludes a CRM link.
+- PATCH `/api/agenda/{id}/` with a version and schedule fields to edit, or send a closure command such as `{"version":1,"action":"cancel","summary":"Test synthétique"}`. Both `complete` and `cancel` require text. Completing a linked event creates one interaction transactionally. Archived events are immutable. There is no delete or invitation.
+- B04 list endpoints support `tasks=true&task_mine=true&task_archive=false`. Ownership uses the session actor ID. Omitting `task_archive` includes all states. Both filters narrow the existing authorized scope. C4 team and compliance access remain gated.
+
 ## B04 · Q10 follow-ups
 
 Use the existing versioned PATCH on `/api/prospects/{id}/` or `/api/clients/{party_id}/opportunities/{id}/`. Send only `version` and one `followup` object. The server locks the parent, checks scope and increments the parent version. Reload after a conflict. Assignment does not grant access.

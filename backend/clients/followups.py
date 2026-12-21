@@ -90,7 +90,7 @@ def task_page(request, items, values, day):
     count, rows = 0, []
     # Only scoped parents enter this scan. Keep one page of matching groups.
     for prospect in items.filter(followups__isnull=False).iterator(chunk_size=100):
-        tasks = matching_tasks(prospect.followups, values, day.isoformat())
+        tasks = matching_tasks(prospect.followups, values, day.isoformat(), request.user)
         if not tasks:
             continue
         if start <= count < start + size:

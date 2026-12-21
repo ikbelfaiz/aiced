@@ -1,4 +1,4 @@
-"""Actual gateway draft isolation, validation, races, rollback and IAM checks."""
+"""Actual gateway plan isolation, archive, validation, races, rollback and IAM checks."""
 import json,os,subprocess
 from pathlib import Path
 import sys
@@ -31,10 +31,25 @@ try:
     payload={'organization_id':str(org),'name':'SYNTHETIC S14 '+run,'description':'Synthetic private draft','targeting_notes':'SYNTHETIC ONLY: criteria to discuss; never executed','planned_start':'2031-06-01','planned_end':'2031-06-02'}
     status,item,_=owners[0].request(base,payload);assert status==201,(status,item)
     ident=item['id'];url=base+ident+'/'
-    assert item['status']=='draft' and item['creator_id']==str(reviewer) and item['version']==1
+    assert item['status']=='planned' and item['creator_id']==str(reviewer) and item['version']==1
+    assert other.request(base,{**payload,'kind':'action','category':'call','parent_id':ident})[0]==404
     assert other.request(url)[0]==404
     assert other.request(url,{'version':1,'name':'forged'},'PATCH')[0]==404
     assert other.request(base+'?search='+run)[1]['count']==0
+    # Reproduce a retained pre-B08 row only in this disposable fixture.
+    legacy=str(uuid4())
+    with db() as c:
+        c.execute("""INSERT INTO aiced_commercial.commercial_store_campaigndraft
+          (id,organization_id,creator_id,name,description,targeting_notes,status,version,
+           created_at,updated_at,category,history,kind,objective)
+          VALUES (%s,%s,%s,%s,'','','draft',1,now(),now(),'','[]','campaign','')""",
+          [legacy,org,reviewer,'SYNTHETIC ARCHIVE '+run])
+    archive=base+'?kind=archive&search='+run
+    assert owners[0].request(archive)[1]['count']==1
+    assert not owners[0].request(archive)[1]['results'][0]['can_edit']
+    assert owners[0].request(base+legacy+'/',{'version':1,'transition':'start'},'PATCH')[0]==400
+    assert other.request(archive)[1]['count']==0
+    checks.append('Archived preparation remains owner-only and cannot be started')
     assert it.request(base)[0]==403 and it.request(base,payload)[0]==403
     assert owners[0].request(base,{**payload,'organization_id':str(other_org)})[0]==403
     checks.append('Private creator-only list/count/detail/update despite organization-wide grant; IT and foreign organization denied')
@@ -49,7 +64,7 @@ try:
     page=owners[0].request(base+'?search='+run+'&ordering=name')[1]
     assert page['count']==9 and len(page['results'])==8
     assert len(owners[0].request(base+'?search='+run+'&ordering=name&page=2')[1]['results'])==1
-    checks.append('Strict fields, dates including partial update, CSRF, draft-only/no DELETE; scoped search/sort/pagination exact')
+    checks.append('Strict fields, dates including partial update, CSRF, planned creation/no DELETE; scoped search/sort/pagination exact')
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures=[pool.submit(b.request,url,{'version':1,'description':'SYNTHETIC race '+str(i)},'PATCH') for i,b in enumerate(owners)]
         assert sorted(f.result()[0] for f in futures)==[200,409]
@@ -87,7 +102,7 @@ try:
         else:raise AssertionError('Custody mutation permitted')
         try:c.execute("UPDATE aiced_commercial.commercial_store_campaigndraft SET status='active' WHERE id=%s",[ident])
         except psycopg.errors.CheckViolation:pass
-        else:raise AssertionError('Non-draft database state permitted')
+        else:raise AssertionError('Unknown campaign state permitted')
     checks.append('Existing Commercial schema owner and restricted roles; foreign SELECT/DELETE denied, custody/state DB constraints enforced')
     with db() as c:
         event=c.execute("SELECT id FROM aiced_commercial.commercial_store_journal WHERE target_id=%s AND action='commercial.campaign_draft_saved' ORDER BY occurred_at,id LIMIT 1",[ident]).fetchone()[0]
@@ -116,7 +131,7 @@ try:
     session=next(c.value for c in owners[1].jar if c.name=='sessionid')
     with db() as c:c.execute("UPDATE aiced_iam.django_session SET expire_date=now()-interval '1 minute' WHERE session_key=%s",[session])
     assert owners[1].request(base)[0]==403
-    checks.append('Manage-only removal makes own draft read-only; role/user/session revocation blocks existing sessions')
+    checks.append('Manage-only removal makes own plan read-only; role/user/session revocation blocks existing sessions')
 finally:
     with db() as c:
         if reviewer:c.execute('UPDATE aiced_iam.identity_user SET is_active=true WHERE id=%s',[reviewer])

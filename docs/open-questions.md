@@ -1,5 +1,36 @@
 # Questions ouvertes et décisions provisoires
 
+## B09 — Service client · hypothèses de recette locale
+
+- Valider avec le domaine A les droits dédiés, l’affectation et l’import du classeur. La recette combine les droits clients et interactions, limite les dossiers sans fiche au créateur et exige la lecture financière pour un compte lié.
+- Confirmer les statuts définitifs, les règles de réouverture, de correction des avis et le devenir de la demande après escalade. En local, « Non résolue » reste ouverte. « Résolue », « Réalisée », « Refusée » et « Sans suite » clôturent la relance. Une demande liée garde son propre statut.
+- Confirmer la population invitée et les dénominateurs des indicateurs. La couverture locale rapporte les avis aux dossiers filtrés. Le CSAT Q04 utilise uniquement les avis valides. Les sources hors registres restent à intégrer.
+
+## B08 — Actions et campagnes Q13
+
+- Valider les catégories, le modèle de campagne et les transitions. Le créateur reste seul responsable. L’affectation à un tiers nécessite une habilitation et un périmètre explicites.
+- Les préparations historiques sont conservées en lecture seule. Confirmer leur éventuelle reprise et leur durée de conservation. Coordonner avec le domaine A le futur nom de l’événement d’audit.
+- Le contrat C5 attend la sélection autorisée, la version de segmentation et les préférences de communication. Préciser la déduplication, les événements de contact et réponse et la règle d’attribution avant tout calcul de conversion.
+
+## B07 — Renouvellements Q06
+
+- Confirmer la référence métier par engagement et les responsables autorisés. La version locale utilise une référence unique par client, une affectation à soi-même ou au responsable de la fiche et un accès financier en plus du droit de consultation client.
+- Sans délai d’anticipation validé, « À renouveler » correspond au jour de l’échéance à Tunis. La relance reprend cette date par défaut et peut être déplacée séparément. Aucun engagement n’est généré à partir d’un CEA.
+- Préciser la correction d’une clôture et les justificatifs attendus. La saisie actuelle est un constat CRM, sans exécution financière. Le taux utilise les résultats connus à la consultation, y compris les renouvellements tardifs.
+
+## B06 — Rapport de visite Q12
+
+- Confirmer le modèle officiel et les champs obligatoires. La saisie locale utilise l’auteur de la visite comme responsable de la prochaine action. Les délégations restent à préciser.
+- Valider les formats, volumes, contrôles et durées de conservation des annexes. La version locale accepte une annexe de texte brut UTF-8 par rapport, avec une limite de 40 Ko (requête JSON complète limitée à 64 Kio). Aucune pièce réglementaire ne doit être déposée ici.
+- La clôture depuis l’agenda reprend la date et l’heure prévues. Corriger le créneau avant clôture si nécessaire. Les relances et opportunités demandent une confirmation séparée après enregistrement.
+
+## B05 — Agenda Q11
+
+- Domaine A et domaine B doivent préciser le droit de consultation des agendas d’équipe, les membres concernés et les champs partageables. Les rendez-vous restent privés. Le périmètre élargi des relances respecte les droits CRM existants.
+- Pour la validation locale, seul le créateur habilité peut annuler avec motif. Préciser les éventuelles règles de réouverture et de conservation avant déploiement métier.
+- L’interaction liée reprend l’heure de début prévue, indiquée dans la fenêtre de clôture. Confirmer si une heure de réalisation distincte est nécessaire. Le rapport structuré relève de Q12.
+- Les tâches de conformité, réclamations et renouvellements attendent les références et événements autorisés de leurs sources. Aucune échéance n’est déduite automatiquement.
+
 ## B04 — Relances Q10
 
 - L’affectation se limite provisoirement à soi-même ou au responsable de la fiche au moment du choix. Quelles délégations autoriser et faut-il réaffecter les relances lors d’un changement de responsable ?

@@ -32,6 +32,8 @@ def table_owner(table):
         "clients_prospectrevision",
         "clients_interaction",
         "clients_appointment",
+        "clients_renewal",
+        "clients_servicecase",
         "clients_syntheticimportprojection",
         "clients_syntheticimportjob",
         "clients_operationalpersonprojection",

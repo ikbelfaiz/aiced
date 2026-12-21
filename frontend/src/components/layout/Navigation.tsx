@@ -46,7 +46,7 @@ export function useSections(): Section[] {
       { label: "Panorama Clients", path: "/clients" },
       { label: "Segmentation clients", path: "/clients#segmentation" },
       { label: "Module LAB/FT" },
-      { label: "Gestion des réclamations, demandes et propositions" },
+      { label: "Gestion des réclamations, demandes et propositions", path: "/reclamations", allowed: interactions },
     ] },
     { label: "Activité commerciale", icon: BriefcaseBusiness, allowed: commercial, expanded: true, items: [
       { label: "Synthèse commerciale", path: "/activite-commerciale" },
@@ -56,7 +56,7 @@ export function useSections(): Section[] {
           prospects ? "Prospects et relances" : "Pipeline des opportunités",
         path: target?.path, search: target?.search, allowed: tabs.length > 0, tabs,
       },
-      { label: "Actions" },
+      { label: "Actions", path: "/actions", allowed: campaigns },
       { label: "Campagnes", path: "/campagnes", allowed: campaigns },
     ] },
     { label: "Agenda", icon: CalendarDays, path: "/agenda", allowed: interactions },

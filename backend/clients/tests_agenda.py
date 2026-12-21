@@ -16,6 +16,60 @@ class AgendaTests(TestCase):
 
     def payload(self,**extra):
         return {'organization_id':str(self.org_a.pk),'title':'SYNTHETIC appointment','kind':'meeting','date':'2026-11-17','start_time':'10:00','end_time':'11:00',**extra}
+
+    def test_link_scope_before_counts_and_completion(self):
+        self.login_as(self.reader)
+        for hidden in [self.same_org_hidden, self.other_org_hidden]:
+            self.assertEqual(self.create(party_id=str(hidden.pk)).status_code,404)
+        item=self.create(party_id=str(self.own.pk),kind='call').json()
+        url='/api/agenda/'+item['id']+'/'
+        self.own.assigned_to=self.other_m
+        self.own.save()
+        self.assertEqual(self.client.get('/api/agenda/?month=2026-11').json()['days'],{})
+        self.assertEqual(self.client.get(url).status_code,404)
+        self.assertEqual(self.client.patch(url,dict(version=1,action='complete',summary='Test'),format='json').status_code,404)
+        self.assertEqual(self.own.interactions.count(),0)
+
+    def test_linked_completion_and_archive(self):
+        self.login_as(self.reader)
+        values=dict(party_id=str(self.own.pk),kind='email',date='2001-11-17')
+        item=self.create(**values).json()
+        self.assertEqual(self.create(**values).status_code,400)
+        url='/api/agenda/'+item['id']+'/'
+        def update(**data):
+            return self.client.patch(url,data,format='json')
+        self.assertEqual(update(version=1,action='complete').status_code,400)
+        self.assertEqual(update(version=1,action='complete',summary='Test').status_code,200)
+        self.assertEqual(update(version=1,action='complete',summary='Test').status_code,409)
+        self.assertEqual(update(version=2,title='Test').status_code,400)
+        self.assertEqual(self.own.interactions.get().notes,'Test')
+        self.assertEqual(self.client.get('/api/agenda/?month=2001-11').json()['count'],0)
+        history=self.client.get('/api/agenda/?month=2001-11&archive=true').json()
+        self.assertEqual(history['results'][0]['outcome']['state'],'completed')
+        self.assertFalse(history['results'][0]['can_edit'])
+
+    def test_internal_and_cancellation(self):
+        self.login_as(self.reader)
+        self.assertEqual(self.create(kind='internal',party_id=str(self.own.pk)).status_code,400)
+        item=self.create(kind='internal').json()
+        self.assertEqual(item['kind'],'internal')
+        url='/api/agenda/'+item['id']+'/'
+        for summary,status in [('',400),('Test',200)]:
+            self.assertEqual(self.client.patch(url,dict(version=1,action='cancel',summary=summary),format='json').status_code,status)
+        self.assertEqual(self.client.get(url).json()['outcome']['state'],'cancelled')
+        self.assertEqual(self.own.interactions.count(),0)
+
+    def test_context_scope_and_future_completion(self):
+        self.login_as(self.reader)
+        for hidden in [self.same_org_hidden, self.other_org_hidden]:
+            result = self.client.get('/api/agenda/context/', {'search':hidden.display_name}).json()
+            self.assertNotIn(str(hidden.pk), [row['id'] for row in result['parties']])
+        item=self.create(date='2099-01-01',kind='call',party_id=str(self.own.pk)).json()
+        url='/api/agenda/'+item['id']+'/'
+        self.assertEqual(self.client.patch(url,dict(version=1,action='complete',summary='Test'),format='json').status_code,400)
+        self.assertEqual(self.own.interactions.count(),0)
+        self.assertEqual(self.client.get('/api/agenda/?month=2099-01').json()['count'],1)
+        self.assertEqual(self.client.get('/api/agenda/?view=day').json()['count'],0)
     def create(self,**extra):return self.client.post('/api/agenda/',self.payload(**extra),format='json')
 
     def test_creation_editing_timezone_and_stale_version(self):

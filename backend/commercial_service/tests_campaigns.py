@@ -7,6 +7,28 @@ from .campaigns import permissions
 
 
 class CampaignPolicyTests(SimpleTestCase):
+    def test_workflow_and_archive(self):
+        from types import SimpleNamespace
+        from rest_framework.exceptions import ValidationError
+        from commercial_store.models import CampaignDraft
+        from .campaigns import apply_plan
+        actor=SimpleNamespace(username="synthetic")
+        task=CampaignDraft(kind="action",status="planned")
+        task._state.adding=False
+        parent=CampaignDraft(status="planned")
+        with self.assertRaises(ValidationError):
+            apply_plan(task,{"transition":"start"},parent,actor)
+        parent.status="ongoing"
+        apply_plan(task,{"transition":"start"},parent,actor)
+        with self.assertRaises(ValidationError):
+            apply_plan(task,{"transition":"cancel"},parent,actor)
+        apply_plan(task,{"transition":"complete"},parent,actor)
+        self.assertEqual([h["status"] for h in task.history],["ongoing","completed"])
+        for state in ["completed","cancelled","draft"]:
+            task.status=state
+            with self.assertRaises(ValidationError):
+                apply_plan(task,{"name":"Test"},parent,actor)
+
     def data(self):
         a,b=map(str,[uuid4(),uuid4()]);member=str(uuid4())
         return a,b,{'organizations':[{'id':a,'name':'SYNTHETIC A'},{'id':b,'name':'SYNTHETIC B'}],
@@ -41,6 +63,10 @@ class CampaignPolicyTests(SimpleTestCase):
         self.assertTrue(CampaignInput(data={'name':'SYNTHETIC','organization_id':str(uuid4()),'planned_start':None,'planned_end':None}).is_valid())
 
     def test_pagination_and_ordering_are_bounded(self):
+        for invalid in [{"kind":"draft"},{"status":"draft"},{"parent_id":"bad"}]:
+            self.assertFalse(CampaignFilters(data=invalid).is_valid())
+        for invalid in [{"transition":"send"},{"kind":"archive"},{"history":[]},{"parent_id":"bad"}]:
+            self.assertFalse(CampaignInput(data=invalid,partial=True).is_valid())
         for data in [{'page':0},{'page_size':51},{'ordering':'creator_id'},{'search':'x'*201}]:
             self.assertFalse(CampaignFilters(data=data).is_valid())
 

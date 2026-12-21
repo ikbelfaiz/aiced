@@ -207,7 +207,79 @@ class FinancialAccount(models.Model):
         constraints = [models.UniqueConstraint(fields=['source', 'external_id'], name='financial_account_source_unique')]
 
 
+class ServiceCase(models.Model):
+    """A manually recorded service event. Source account keys remain strings."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization_id = models.UUIDField(db_index=True)
+    party = models.ForeignKey(Party, null=True, on_delete=models.PROTECT)
+    account = models.CharField(max_length=160, blank=True)
+    origin = models.OneToOneField("self", related_name="complaint", null=True, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12)
+    received = models.DateField(db_index=True)
+    owner_id = models.UUIDField()
+    owner = models.CharField(max_length=150)
+    handler_id = models.UUIDField()
+    handler = models.CharField(max_length=150)
+    channel = models.CharField(max_length=80)
+    category = models.CharField(max_length=120)
+    subject = models.CharField(max_length=160)
+    description = models.TextField(max_length=5000)
+    priority = models.CharField(max_length=12)
+    department = models.CharField(max_length=20)
+    status = models.CharField(max_length=24, default="new")
+    response = models.TextField(max_length=5000, blank=True)
+    responded = models.DateField(null=True)
+    benefit = models.TextField(max_length=1000, blank=True)
+    decision = models.CharField(max_length=20, blank=True)
+    next_action = models.CharField(max_length=500, blank=True)
+    feedback = models.CharField(max_length=16, blank=True)
+    reminder = models.DateField(null=True, db_index=True)
+    history = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(
+                models.Q(kind="complaint", status__in=["new","ongoing","customer","department","resolved","unresolved"])
+                | models.Q(kind__in=["request","suggestion"], origin=None,
+                           status__in=["new","ongoing","waiting","done","refused","dropped"])
+            ), name="service_case_status_valid"),
+            models.CheckConstraint(condition=models.Q(party__isnull=False)|models.Q(account=""),
+                                   name="case_account_requires_party"),
+        ]
+
+
+class Renewal(models.Model):
+    """One explicit CRM commitment and its single linked reminder."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    party = models.ForeignKey(Party, on_delete=models.PROTECT)
+    account = models.ForeignKey(FinancialAccount, null=True, on_delete=models.PROTECT)
+    operational = models.ForeignKey(OperationalAccountProjection, null=True, on_delete=models.PROTECT)
+    reference = models.CharField(max_length=100)
+    product = models.CharField(max_length=160)
+    owner_id = models.UUIDField()
+    owner = models.CharField(max_length=150)
+    due = models.DateField(db_index=True)
+    reminder = models.DateField(db_index=True)
+    outcome = models.CharField(max_length=12, blank=True)
+    effective = models.DateField(null=True)
+    history = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(models.F("party"), models.functions.Lower("reference"), name="renewal_reference_unique"),
+            models.CheckConstraint(condition=models.Q(account=None) | models.Q(operational=None), name="renewal_single_account"),
+            models.CheckConstraint(condition=(
+                models.Q(outcome="renewed", effective__isnull=False)
+                | models.Q(outcome__in=["","declined"], effective__isnull=True)
+            ), name="renewal_outcome_valid"),
+        ]
+
+
 class Interaction(models.Model):
+    visit = models.JSONField(null=True)
+    visit_history = models.JSONField(null=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     party = models.ForeignKey(Party, on_delete=models.PROTECT, related_name='interactions')
     kind = models.CharField(max_length=16, choices=[(v, v) for v in ['call', 'email', 'meeting', 'visit']])
@@ -224,7 +296,10 @@ class Interaction(models.Model):
 
 
 class Appointment(models.Model):
-    """Personal planned activity; never a completed Interaction or source record."""
+    """Personal booking. Customer communication remains a separate Interaction."""
+    party = models.ForeignKey(Party, null=True, on_delete=models.PROTECT)
+    internal = models.BooleanField(null=True)
+    outcome = models.JSONField(null=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(getattr(settings,'BUSINESS_ORGANIZATION_MODEL','identity.Organization'),on_delete=models.PROTECT)
     owner = models.ForeignKey(getattr(settings,'BUSINESS_ACTOR_MODEL',settings.AUTH_USER_MODEL),on_delete=models.PROTECT)

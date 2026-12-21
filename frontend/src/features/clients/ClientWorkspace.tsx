@@ -14,6 +14,8 @@ import {
 import { Badge, Button, StatePanel } from "../../components/ui";
 import { DataEditor, type Field } from "../../components/DataEditor";
 import { workspaceApi, type Activity } from "../../lib/workspace-api";
+import { Renewals } from "./Renewals";
+import { VisitFields, VisitReport, visitPayload } from "../interactions/VisitReport";
 import { useAuth } from "../auth/AuthProvider";
 import { request } from '../../lib/api';
 import { calendarDay, stageLabel, stages } from "../opportunities/stages";
@@ -72,10 +74,12 @@ function ClientWorkspacePage({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const tab = params.get("onglet") ?? "overview";
+  const selectedVisit=tab==="interactions"?params.get("visite"):null;
   const selectedOpportunity=tab==='opportunities'?params.get('opportunite'):null;
   const [editor, setEditor] = useState<{
     section: string;
     item?: Activity;
+    sourceVisit?: Activity;
     version?: number;
   } | null>(null);
   const [interactionPage, setInteractionPage] = useState(1),
@@ -88,9 +92,11 @@ function ClientWorkspacePage({ id }: { id: string }) {
   });
   const permissions = detail.data?.permissions;
   const interactions = useQuery({
-    queryKey: ["interactions", auth.identity?.session.id, id, interactionPage],
+    queryKey: ["interactions", auth.identity?.session.id, id, interactionPage, selectedVisit],
     queryFn: ({ signal }) =>
-      workspaceApi.activities(id, "interactions", interactionPage, signal),
+      selectedVisit ? request<Activity>(`/api/clients/${encodeURIComponent(id)}/interactions/${encodeURIComponent(selectedVisit)}/`,{signal})
+        .then(item=>({count:1,next:null,previous:null,results:[item]})) :
+        workspaceApi.activities(id, "interactions", interactionPage, signal),
     enabled: !!permissions?.view_interactions,
   });
   const opportunities = useQuery({
@@ -119,6 +125,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
       [
         "workspace",
         "interactions",
+        "interaction-history",
         "opportunities",
         "opportunity-pipeline",
         "activity-pipeline",
@@ -201,6 +208,12 @@ function ClientWorkspacePage({ id }: { id: string }) {
                   </small>
                 </div>
                 {item.subject && <p>{item.subject}</p>}
+                {item.visit && <>
+                  <VisitReport item={item} party={id} prospect={client.is_prospect} expanded={!!selectedVisit}
+                    org={client.organization_id} canPlan={client.permissions.manage_interactions}
+                    onOpportunity={client.permissions.manage_opportunities && client.permissions.view_opportunities
+                      ? ()=>setEditor({section:"opportunities",sourceVisit:item}) : undefined}/>
+                </>}
                 <p className="muted whitespace-pre-wrap">
                   {item.notes || "Aucune note"}
                 </p>
@@ -360,7 +373,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
       {
         name: "kind",
         label: "Type d’interaction",
-        options: Object.entries(kindLabels).map(([value, label]) => ({
+        options: Object.entries(kindLabels).filter(([key])=>!editor.item?.visit || key==="visit").map(([value, label]) => ({
           value,
           label,
         })),
@@ -419,13 +432,13 @@ function ClientWorkspacePage({ id }: { id: string }) {
       {value: "me", label: "Me l’affecter"},
     ]});
     initial = {
-      title: editor.item?.title ?? "",
+      title: editor.item?.title ?? editor.sourceVisit?.visit?.opportunities.slice(0,160) ?? "",
       amount: editor.item?.amount ?? "",
       stage: existing ? existing.stage ?? "" : "identified",
-      next_action: existing?.next_action ?? "",
+      next_action: existing?.next_action ?? editor.sourceVisit?.visit?.next_action ?? "",
       opportunity_type: existing?.opportunity_type ?? "",
       loss_reason: existing?.loss_reason ?? "",
-      due_date: editor.item?.due_date ?? "",
+      due_date: editor.item?.due_date ?? editor.sourceVisit?.visit?.due ?? "",
       notes: editor.item?.notes ?? "",
     };
   }
@@ -471,6 +484,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
           <Badge>CRM : AICED</Badge>
           <span>Carthago : non connecté</span>
         </div>
+        {client.permissions.view_interactions && <Link className="text-link" to={'/reclamations?client='+id}>Dossiers du service client</Link>}
         {client.is_prospect && auth.can("prospects.view") && (
           <Link className="text-link" to="/prospects">Retour aux prospects</Link>
         )}
@@ -482,6 +496,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
           ["investments", "Investissements"],
           ["interactions", "Interactions"],
           ["opportunities", "Opportunités"],
+          ...(!client.is_prospect && client.permissions.view_accounts ? [["renewals","Renouvellements"]] : []),
           ["documents", "Documents"],
         ].map(([key, label]) => (
           <button
@@ -643,6 +658,10 @@ function ClientWorkspacePage({ id }: { id: string }) {
             </section>
           </div>
         </>
+      ) : tab === "renewals" ? (
+        !client.is_prospect && client.permissions.view_accounts ?
+          <Renewals party={id} canCreate={client.permissions.edit_crm}/> :
+          <StatePanel kind="denied" title="Renouvellements non autorisés"/>
       ) : tab === "accounts" ? (
         <section className="card workspace-card">
           <h2>Comptes source · lecture seule</h2>
@@ -670,6 +689,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
               {tab === "interactions" ? "une interaction" : "une opportunité"}
             </Button>
           </div>
+          {selectedVisit && <Button variant="text" onClick={()=>setParams({onglet:"interactions"})}>Toutes les interactions</Button>}
           {activityList(tab)}
           {tab==='opportunities'&&<p><Link className="text-link" to="/opportunites">Retour au pipeline</Link>{selectedOpportunity&&<> · <Button variant="text" onClick={()=>setParams({onglet:'opportunities'})}>Toutes les opportunités de cette fiche</Button></>}</p>}
         </section>
@@ -717,11 +737,12 @@ function ClientWorkspacePage({ id }: { id: string }) {
               });
             else {
               const payload: Record<string, unknown> = { ...values };
-              if (editor.section === "interactions")
+              if (editor.section === "interactions") {
+                if (values.kind === "visit") await visitPayload(payload,editor.item?.visit);
                 payload.occurred_at = new Date(
                   values.occurred_at,
                 ).toISOString();
-              else {
+              } else {
                 payload.amount = values.amount || null;
                 if (!values.stage) delete payload.stage;
                 delete payload.assignment;
@@ -740,7 +761,10 @@ function ClientWorkspacePage({ id }: { id: string }) {
             }
             await refresh();
           }}
-        />
+        >
+          {choices=>editor.section==="interactions" && choices.kind==="visit" &&
+            <VisitFields visit={editor.item?.visit} title={editor.item?.subject}/>}
+        </DataEditor>
       )}
     </>
   );

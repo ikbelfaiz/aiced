@@ -22,7 +22,7 @@ class PipelineFilters(TaskFilters):
     def validate(self, data):
         if data.get("date_from") and data.get("date_to") and data["date_from"] > data["date_to"]:
             raise serializers.ValidationError("La date de début doit précéder la date de fin.")
-        return data
+        return super().validate(data)
 
 
 class PipelineItem(serializers.Serializer):

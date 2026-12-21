@@ -1,4 +1,6 @@
 from clients.followups import ProspectFollowupsView
+from clients.cases import CasesView, CaseView
+from clients.renewals import RenewalsView, RenewalView
 from clients.segmentation import ClientFilterOptionsView
 from commercial.pipeline_contract import PipelineContractView
 from clients.agenda import AgendaView,AppointmentView,AgendaContextView
@@ -82,6 +84,12 @@ urlpatterns = [
 from clients.source_mapping import SourceMappingPreviewView
 urlpatterns += [path('api/clients/<uuid:party_id>/source-mapping-preview/', SourceMappingPreviewView.as_view())]
 urlpatterns += [path('api/prospects/<uuid:party_id>/history/', ProspectHistoryView.as_view())]
+urlpatterns += [
+    path('api/clients/renewals/', RenewalsView.as_view()),
+    path('api/clients/renewals/<uuid:renewal_id>/', RenewalView.as_view()),
+    path('api/clients/cases/', CasesView.as_view()),
+    path('api/clients/cases/<uuid:case_id>/', CaseView.as_view()),
+]
 from clients.synthetic_imports import SyntheticImportSyncView, SyntheticImportDetailView, SyntheticJobStatusView
 urlpatterns += [path('api/clients/synthetic-import-sync/', SyntheticImportSyncView.as_view())]
 urlpatterns += [path('api/clients/<uuid:party_id>/synthetic-import/', SyntheticImportDetailView.as_view())]

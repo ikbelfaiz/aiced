@@ -31,7 +31,14 @@ export const workspaceSchema = z.object({
   ownership: z.record(z.string(), z.string()),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
+export type Visit = {
+  place:string; objective:string; needs:string; products:string; opportunities:string; result:string;
+  agent:string; next_action?:string; due?:string; owner?:string;
+  attachment?:{name:string;text:string};
+};
 export type Activity = {
+  visit?:Visit|null;
+  visit_history?:{version:number; at:string; editor:string; subject:string; notes:string; occurred_at:string; visit:Visit|null}[]|null;
   stage?: string | null;
   opportunity_type?: string | null;
   owner_name?: string | null;

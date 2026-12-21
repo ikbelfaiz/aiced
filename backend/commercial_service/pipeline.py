@@ -105,7 +105,7 @@ def scan(actor,items,values,deadline,scope_state=None,set_sql_budget=None):
                 if party is None:continue
                 if term and not item.pipeline_text_match and not party['name_match']:continue
                 if values.get("tasks"):
-                    item.tasks = matching_tasks(item.followups, values, day)
+                    item.tasks = matching_tasks(item.followups, values, day, actor)
                     if not item.tasks:
                         continue
                 counts[item.status]+=1

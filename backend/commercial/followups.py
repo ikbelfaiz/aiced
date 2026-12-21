@@ -97,6 +97,8 @@ def change_task(parent, actor, command, *, link, owner, closed, record_call=None
 
 
 class TaskFilters(serializers.Serializer):
+    task_mine = serializers.BooleanField(required=False)
+    task_archive = serializers.BooleanField(required=False, allow_null=True)
     tasks = serializers.BooleanField(required=False)
     task_state = serializers.ChoiceField(choices=["planned", "today", "late", "completed", "cancelled"], required=False)
     task_owner = serializers.CharField(max_length=150, required=False)
@@ -109,9 +111,13 @@ class TaskFilters(serializers.Serializer):
         return data
 
 
-def matching_tasks(tasks, filters, day):
+def matching_tasks(tasks, filters, day, actor):
     result = []
     for task in tasks or []:
+        if filters.get("task_mine") and task["owner_id"] != str(actor.pk):
+            continue
+        if filters.get("task_archive") is not None and filters["task_archive"] != (task["state"] != "pending"):
+            continue
         due = task["due"]
         state = task["state"]
         if state == "pending":

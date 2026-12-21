@@ -27,6 +27,8 @@ class InteractionOutput(serializers.ModelSerializer):
     class Meta:
         model = Interaction
         fields = [
+            "visit",
+            "visit_history",
             "id",
             "kind",
             "subject",

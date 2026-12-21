@@ -104,6 +104,12 @@ class Outbox(models.Model):
 
 
 class CampaignDraft(models.Model):
+    """Commercial plans and tasks. Keep the original table and custody triggers."""
+    kind = models.CharField(max_length=10, default="campaign")
+    parent = models.ForeignKey("self", null=True, on_delete=models.PROTECT, related_name="actions")
+    category = models.CharField(max_length=100, blank=True)
+    objective = models.CharField(max_length=500, blank=True)
+    history = models.JSONField(default=list)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization_id = models.UUIDField()
     creator = models.ForeignKey(ActorRef, on_delete=models.PROTECT)
@@ -112,7 +118,7 @@ class CampaignDraft(models.Model):
     targeting_notes = models.TextField(max_length=2000, blank=True)
     planned_start = models.DateField(null=True, blank=True)
     planned_end = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=12, default='draft', editable=False)
+    status = models.CharField(max_length=12, default='planned', editable=False)
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -121,7 +127,9 @@ class CampaignDraft(models.Model):
         ordering = ['-updated_at', 'id']
         indexes = [models.Index(fields=['creator','organization_id','-updated_at'],name='campaign_creator_org_updated')]
         constraints = [
-            models.CheckConstraint(condition=models.Q(status='draft'),name='campaign_draft_only'),
+            models.CheckConstraint(condition=models.Q(status__in=["draft","planned","ongoing","completed","cancelled"]),name="campaign_status_valid"),
+            models.CheckConstraint(condition=models.Q(kind="campaign",parent=None) |
+                (models.Q(kind="action") & ~models.Q(status="draft")),name="campaign_parent_valid"),
             models.CheckConstraint(condition=models.Q(version__gte=1),name='campaign_version_positive'),
             models.CheckConstraint(condition=models.Q(planned_start__isnull=True)|models.Q(planned_end__isnull=True)|models.Q(planned_end__gte=models.F('planned_start')),name='campaign_dates_order'),
         ]

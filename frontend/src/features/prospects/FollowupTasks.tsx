@@ -6,6 +6,7 @@ import { mutate, request } from '../../lib/api';
 import { Button, StatePanel } from '../../components/ui';
 import { DataEditor, type Field } from '../../components/DataEditor';
 import { useAuth } from '../auth/AuthProvider';
+import { Renewals } from '../clients/Renewals';
 
 const states: Record<string,string> = {planned:'Planifiée', today:'À échéance', late:'En retard', completed:'Réalisée', cancelled:'Annulée'};
 const kinds: Record<string,string> = {call:'Appel', conversion:'Conversion', opportunity:'Conclusion de l’opportunité', other:'Autre'};
@@ -18,7 +19,7 @@ const taskSchema = fields.extend({
   history:z.array(fields.extend({action:z.string(), reason:z.string(), at:z.string(), actor:z.string()})),
 });
 type Task = z.infer<typeof taskSchema>;
-const pageSchema = z.object({
+export const pageSchema = z.object({
   count:z.number(), previous:z.string().nullable(), next:z.string().nullable(),
   results:z.array(z.object({
     id:z.string(), version:z.number(), can_edit:z.boolean(), tasks:z.array(taskSchema),
@@ -58,7 +59,7 @@ function TaskDialog({row,action,task,close,closed=false,objective='',due=''}:{
       const path = row.party_id ? `/api/clients/${row.party_id}/opportunities/${row.id}/` : `/api/prospects/${row.id}/`;
       const data = Object.fromEntries(Object.entries(values).filter(([,v])=>v!==''));
       await mutate(path,{version,followup:{action,id:task?.id,...data}},'PATCH');
-      for(const key of ['followup-tasks','prospect-followups','prospects','opportunities','opportunity-pipeline','interactions'])
+      for(const key of ['agenda-tasks','followup-tasks','prospect-followups','prospects','opportunities','opportunity-pipeline','interactions'])
         void cache.invalidateQueries({queryKey:[key]});
       if(action==='create') navigate(destination(!!row.party_id));
     }}/>;
@@ -70,7 +71,7 @@ export function NewFollowup(props:{row:Parent; closed:boolean; objective?:string
     {open && <TaskDialog {...props} action="create" close={()=>setOpen(false)}/>}</>;
 }
 
-function TaskCard({row,task}:{row:Parent & {can_edit:boolean};task:Task}) {
+export function TaskCard({row,task}:{row:Parent & {can_edit:boolean};task:Task}) {
   const auth = useAuth();
   const [action,setAction] = useState<Action>();
   const buttons:Action[] = ['edit'];
@@ -101,16 +102,19 @@ export function FollowupWorkspace({legacy}:{legacy:React.ReactNode}) {
   const source = params.get('suivi');
   const prospect = auth.can('clients.view') && auth.can('prospects.view');
   const opportunity = auth.can('clients.view') && auth.can('opportunities.view');
+  const renewals = auth.can('clients.view') && auth.can('clients.view_financial');
   const links = [
     ...(prospect ? [['','Prochaines actions'],['prospects','Suivi des prospects']] : []),
     ...(opportunity ? [['opportunites','Suivi des opportunités']] : []),
+    ...(renewals ? [['renouvellements','Renouvellements']] : []),
   ];
   return <>
     <nav className="flex flex-wrap gap-2 mb-4" aria-label="Vues des relances">
       {links.map(([key,label])=><Link key={key} className={key===(source||'')?'button button-primary':'button'}
-        to={key?destination(key==='opportunites'):root}>{label}</Link>)}
+        to={key?root+'?suivi='+key:root}>{label}</Link>)}
     </nav>
-    {!source ? legacy : links.some(([key])=>key===source) ? <Tasks opportunity={source==='opportunites'}/> :
+    {!source ? legacy : source==='renouvellements' && renewals ? <Renewals/> :
+      links.some(([key])=>key===source) ? <Tasks opportunity={source==='opportunites'}/> :
       <StatePanel kind="denied" title="Relances non autorisées"/>}
   </>;
 }

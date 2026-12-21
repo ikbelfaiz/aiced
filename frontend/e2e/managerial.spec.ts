@@ -46,11 +46,11 @@ test('Managerial CRM cards and charts match authorized APIs, real activity creat
   const followups=page.getByRole('table',{name:'Valeurs : Échéances actuelles des prospects',exact:true});
   for(const [index,key] of ['overdue','today','upcoming','unscheduled'].entries())await expect(followups.locator('tbody tr').nth(index).locator('td')).toHaveText(String(before.followups[key]));
   const drafts=await(await page.request.get('/api/campaigns/?page_size=1')).json();
-  await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toHaveText(String(drafts.count));
+  await expect(page.getByRole('region',{name:'Campagnes personnelles',exact:true}).locator('.report-total')).toHaveText(String(drafts.count));
   await page.reload();
   await expect(page.getByRole('region',{name:'Interactions de la période',exact:true}).locator('.report-total')).toHaveText(String(before.interactions.total+1));
   await expect(page.getByRole('region',{name:'Opportunités actuelles',exact:true}).locator('.report-total')).toHaveText(String(pipeline.count));
-  await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toHaveText(String(drafts.count));
+  await expect(page.getByRole('region',{name:'Campagnes personnelles',exact:true}).locator('.report-total')).toHaveText(String(drafts.count));
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:'../.local/ui-review/screens/managerial-mobile.png',fullPage:true});
@@ -67,7 +67,7 @@ test('Managerial CRM hides stale cards and charts on failures, preserves indepen
   await expect(page.getByRole('heading',{name:'Activité CRM indisponible',exact:true})).toBeVisible();
   await expect(page.getByRole('region',{name:'Portefeuille CRM actuel',exact:true})).toHaveCount(0);
   await expect(page.getByRole('img',{name:'Graphique : Statuts actuels des opportunités',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toBeVisible();
+  await expect(page.getByRole('region',{name:'Campagnes personnelles',exact:true}).locator('.report-total')).toBeVisible();
   await page.unroute('**/api/clients/managerial-report/**');await page.unroute('**/api/opportunities/?page_size=1');
   await page.getByRole('button',{name:'Actualiser les rapports',exact:true}).click();
   await expect(page.getByRole('region',{name:'Portefeuille CRM actuel',exact:true})).toBeVisible();
@@ -79,7 +79,7 @@ test('Managerial CRM hides stale cards and charts on failures, preserves indepen
 
 test('Managerial CRM shows real empty datasets and denies IT without assuming management privileges',async({page})=>{
   await login(page,'synthetic.s17.empty');
-  for(const region of ['Clients autorisés','Profils complets','Interactions de la période','Rendez-vous de la période','Opportunités actuelles','Brouillons actuels']){
+  for(const region of ['Clients autorisés','Profils complets','Interactions de la période','Rendez-vous de la période','Opportunités actuelles','Campagnes personnelles']){
     await expect(page.getByRole('region',{name:region,exact:true}).locator('strong')).toHaveText('0');
   }
   await expect(page.getByText('Aucun enregistrement dans ce périmètre.').first()).toBeVisible();
@@ -134,12 +134,12 @@ test('Managerial CRM actual isolated Docker outages fail closed and recover pers
       if(service==='commercial'){
         await expect(page.getByRole('heading',{name:'Opportunités indisponibles',exact:true})).toBeVisible({timeout:15000});
         await expect(page.getByRole('region',{name:'Opportunités actuelles',exact:true}).locator('.report-total')).toHaveCount(0);
-        await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toHaveCount(0);
+        await expect(page.getByRole('region',{name:'Campagnes personnelles',exact:true}).locator('.report-total')).toHaveCount(0);
         await expect(page.getByRole('region',{name:'Clients autorisés',exact:true}).locator('strong')).toBeVisible();
       }else if(service==='client'){
         await expect(page.getByRole('region',{name:'Portefeuille CRM actuel',exact:true})).toHaveCount(0,{timeout:15000});
         await expect(page.getByRole('img',{name:'Graphique quotidien des interactions et rendez-vous',exact:true})).toHaveCount(0);
-        await expect(page.getByRole('region',{name:'Brouillons actuels',exact:true}).locator('.report-total')).toBeVisible();
+        await expect(page.getByRole('region',{name:'Campagnes personnelles',exact:true}).locator('.report-total')).toBeVisible();
       }else{
         await expect(page.locator('.report-total')).toHaveCount(0,{timeout:15000});
       }

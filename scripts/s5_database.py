@@ -174,7 +174,7 @@ def grants(conn, spec):
                     if table in IMMUTABLE
                     else (
                         "SELECT,INSERT,UPDATE"
-                        if table.startswith("audit_")
+                        if table.startswith("audit_") or table in ("clients_renewal", "clients_servicecase")
                         else "SELECT,INSERT,UPDATE,DELETE"
                     )
                 )

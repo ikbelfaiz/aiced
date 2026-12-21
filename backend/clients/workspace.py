@@ -11,6 +11,7 @@ from commercial.contracts import OpportunityInput
 from iam_consumer.compat import Organization
 from identity.policies import require
 from .policies import client_queryset
+from .visits import prepare_visit
 from audit.services import record
 from .models import (
     Party,
@@ -65,6 +66,7 @@ class ProfileInput(StrictSerializer):
 
 
 class InteractionInput(StrictSerializer):
+    visit = serializers.DictField(required=False)
     version = serializers.IntegerField(min_value=1, required=False)
     kind = serializers.ChoiceField(choices=["call", "email", "meeting", "visit"])
     subject = serializers.CharField(max_length=160)
@@ -201,6 +203,7 @@ def save_activity(actor, party_id, category, data, activity_id=None, request=Non
             model.objects.select_for_update(), pk=activity_id, party=party
         )
         check_version(item, values)
+        prepare_visit(actor, values, item)
         for key, value in values.items():
             setattr(item, key, value)
         item.version += 1
@@ -208,6 +211,7 @@ def save_activity(actor, party_id, category, data, activity_id=None, request=Non
     else:
         if "version" in values:
             raise serializers.ValidationError("Version interdite à la création.")
+        prepare_visit(actor, values)
         item = model.objects.create(party=party, author=actor, **values)
     record(
         f"clients.{category}_saved",

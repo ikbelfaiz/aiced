@@ -28,7 +28,7 @@ test('Operational report charts equal real authorized APIs, period/type filters 
   const pipeline=await(await page.request.get('/api/opportunities/?page_size=1')).json();
   await expect(page.getByRole('region',{name:'Opportunités actuelles'}).locator('.report-total')).toHaveText(String(pipeline.count));
   const drafts=await(await page.request.get('/api/campaigns/?page_size=1')).json();
-  await expect(page.getByRole('region',{name:'Brouillons actuels'}).locator('.report-total')).toHaveText(String(drafts.count));
+  await expect(page.getByRole('region',{name:'Campagnes personnelles'}).locator('.report-total')).toHaveText(String(drafts.count));
   await page.reload();
   await page.getByText('Voir les valeurs du graphique',{exact:true}).click();
   await expect(table.locator('tbody tr')).toHaveCount(1);
@@ -52,7 +52,7 @@ test('Report hides old metrics on denied/failed sources and recovers without fal
   await expect(page.getByRole('heading',{name:'Activité CRM indisponible'})).toBeVisible();
   await expect(page.getByRole('region',{name:'Interactions de la période'})).toHaveCount(0);
   await expect(page.getByRole('region',{name:'Opportunités actuelles'}).locator('.report-total')).toHaveCount(0);
-  await expect(page.getByRole('region',{name:'Brouillons actuels'}).locator('.report-total')).toBeVisible();
+  await expect(page.getByRole('region',{name:'Campagnes personnelles'}).locator('.report-total')).toBeVisible();
   await page.unroute('**/api/clients/activity-report/**');await page.unroute('**/api/opportunities/?page_size=1');
   await page.getByRole('button',{name:'Actualiser les rapports',exact:true}).click();await expect(page.getByRole('region',{name:'Interactions de la période'})).toBeVisible();
 });

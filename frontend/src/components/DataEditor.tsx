@@ -13,6 +13,7 @@ export type Field = {
 export function DataEditor({
   title,
   description,
+  children,
   fields,
   initial = {},
   save,
@@ -20,6 +21,7 @@ export function DataEditor({
 }: {
   title: string;
   description?: string;
+  children?: React.ReactNode | ((choices: Record<string,string>) => React.ReactNode);
   fields: Field[];
   initial?: Record<string, string>;
   save: (values: Record<string, string>) => Promise<void>;
@@ -79,6 +81,7 @@ export function DataEditor({
                 </select>
               ) : field.type === "textarea" ? (
                 <textarea
+                  required={field.required}
                   aria-label={label}
                   name={field.name}
                   defaultValue={initial[field.name] ?? ""}
@@ -100,6 +103,7 @@ export function DataEditor({
             </label>
           );
         })}
+        {typeof children === "function" ? children(choices) : children}
         {error && (
           <p role="alert" className="form-error">
             {error}
