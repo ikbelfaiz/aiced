@@ -55,6 +55,18 @@ test('Scoped interaction history persists real exchanges, filters, pagination an
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await mkdir('../.local/ui-review/screens',{recursive:true});
   await page.screenshot({path:'../.local/ui-review/screens/interaction-history-mobile.png',fullPage:true});
+  const history=page.url();
+  const subject=await page.locator('tbody td strong').innerText();
+  await page.getByRole('link',{name:'Voir l’échange'}).click();
+  const detail=page.url();
+  await expect(page.locator('.workspace-activities article')).toHaveCount(1);
+  await expect(page.locator('.workspace-activities')).toContainText(subject);
+  await page.getByRole('link',{name:'Dossiers du service client'}).click();
+  await page.getByRole('link',{name:'Retour à la fiche'}).click();
+  await expect(page).toHaveURL(detail);
+  await page.getByRole('link',{name:'Historique des interactions',exact:true}).click();
+  await expect(page).toHaveURL(history);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link',{name:`Ouvrir la fiche de TEST ${name}`,exact:true}).click();
   await expect(page.getByRole('heading',{name:`TEST ${name}`,exact:true})).toBeVisible();
   await expect(page.getByText(name,{exact:true})).toBeVisible();

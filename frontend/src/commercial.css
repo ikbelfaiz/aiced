@@ -1,0 +1,87 @@
+.commercial-summary, .commercial-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.commercial-summary, .commercial-overview {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.commercial-overview .commercial-summary { padding: 0; margin-bottom: 10px; }
+.commercial-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(182px, 100%), 1fr));
+  gap: 6px 18px;
+}
+.commercial-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+.commercial-filters { min-width: 0; max-width: 100%; }
+.commercial-filters > button.button { display: none; }
+nav[aria-label="Vues des relances"] [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 999px) {
+  .commercial-filters { width: 100%; }
+  .commercial-filters > button.button { display: inline-flex; }
+  .commercial-filters [data-open="false"] { display: none; }
+  .commercial-filters [data-open="true"] { margin-top: 12px; }
+  .commercial-filters :is(input, select) { max-width: 100%; min-width: 0; }
+}
+
+/* Switch on usable table width, including when the sidebar is expanded. */
+.commercial-records { container: records / inline-size; }
+.commercial-records tbody :is(td, th, a) { overflow-wrap: anywhere; white-space: normal; }
+@container records (max-width: 1050px) {
+  .commercial-records :is(table, tbody) { display: block; width: 100%; min-width: 0; }
+  .commercial-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .commercial-records tbody tr {
+    display: grid;
+    height: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 10px 18px;
+    padding: 16px;
+    border-bottom: 2px solid var(--border);
+  }
+  .commercial-records tbody tr > :is(td, th):nth-child(n) {
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+    text-align: left;
+  }
+  .commercial-records tbody tr > th:first-child,
+  .commercial-records tbody tr > .record-actions {
+    grid-column: 1 / -1;
+  }
+  .commercial-records tbody tr > th[scope="row"]:first-child { font-size: 16px; font-weight: 600; }
+  .commercial-records td[data-label]::before {
+    content: attr(data-label) / "";
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .commercial-records :is(.record-actions, .row-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .commercial-records :is(.button, .text-link) { min-height: 40px; max-width: 100%; }
+}

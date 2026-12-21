@@ -1,5 +1,13 @@
 # Questions ouvertes et décisions provisoires
 
+## B11 — Intelligence commerciale · §1, §4 et Q27
+
+- Fidélisation — quels clients et quels événements sont éligibles, sur quelle période et selon quelles préférences de contact ? Qui valide le ciblage ?
+- Documents intelligents — quelles sources, quels droits par document et quelles durées de conservation sont autorisés ? Comment présenter les sources et traiter une réponse introuvable ?
+- Recommandations — quelles suggestions sont attendues, à partir de quelles données et avec quelle validation humaine ? Préciser le périmètre par rôle et les actions interdites.
+
+Les trois entrées donnent accès aux outils existants selon les habilitations. Ces questions restent ouvertes avant tout traitement supplémentaire.
+
 ## B09 — Service client · hypothèses de recette locale
 
 - Valider avec le domaine A les droits dédiés, l’affectation et l’import du classeur. La recette combine les droits clients et interactions, limite les dossiers sans fiche au créateur et exige la lecture financière pour un compte lié.

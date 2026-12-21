@@ -1,3 +1,5 @@
+import { useCommercialRoutes } from '../../components/layout/Navigation';
+import { ScheduleFromRecord } from "../agenda/AppointmentEditor";
 import { ProfileQuality } from './ProfileQuality';
 import { SourceMappingPreview } from './SourceMappingPreview';
 import { SyntheticImport } from './SyntheticImport';
@@ -73,8 +75,9 @@ function ClientWorkspacePage({ id }: { id: string }) {
   const auth = useAuth();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
+  const routes = useCommercialRoutes();
   const tab = params.get("onglet") ?? "overview";
-  const selectedVisit=tab==="interactions"?params.get("visite"):null;
+  const selectedInteraction=tab==="interactions"?(params.get("visite") ?? params.get("interaction")):null;
   const selectedOpportunity=tab==='opportunities'?params.get('opportunite'):null;
   const [editor, setEditor] = useState<{
     section: string;
@@ -92,9 +95,9 @@ function ClientWorkspacePage({ id }: { id: string }) {
   });
   const permissions = detail.data?.permissions;
   const interactions = useQuery({
-    queryKey: ["interactions", auth.identity?.session.id, id, interactionPage, selectedVisit],
+    queryKey: ["interactions", auth.identity?.session.id, id, interactionPage, selectedInteraction],
     queryFn: ({ signal }) =>
-      selectedVisit ? request<Activity>(`/api/clients/${encodeURIComponent(id)}/interactions/${encodeURIComponent(selectedVisit)}/`,{signal})
+      selectedInteraction ? request<Activity>(`/api/clients/${encodeURIComponent(id)}/interactions/${encodeURIComponent(selectedInteraction)}/`,{signal})
         .then(item=>({count:1,next:null,previous:null,results:[item]})) :
         workspaceApi.activities(id, "interactions", interactionPage, signal),
     enabled: !!permissions?.view_interactions,
@@ -209,7 +212,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
                 </div>
                 {item.subject && <p>{item.subject}</p>}
                 {item.visit && <>
-                  <VisitReport item={item} party={id} prospect={client.is_prospect} expanded={!!selectedVisit}
+                  <VisitReport item={item} party={id} prospect={client.is_prospect} expanded={!!selectedInteraction}
                     org={client.organization_id} canPlan={client.permissions.manage_interactions}
                     onOpportunity={client.permissions.manage_opportunities && client.permissions.view_opportunities
                       ? ()=>setEditor({section:"opportunities",sourceVisit:item}) : undefined}/>
@@ -463,6 +466,9 @@ function ClientWorkspacePage({ id }: { id: string }) {
             <Pencil size={16} />
             Modifier le profil CRM
           </Button>
+          {client.permissions.view_interactions && client.permissions.manage_interactions &&
+            auth.can("interactions.view") && auth.can("interactions.manage") &&
+            <ScheduleFromRecord party={id} organization={client.organization_id} name={client.display_name}/>}
           <Button
             variant="primary"
             disabled={
@@ -486,7 +492,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
         </div>
         {client.permissions.view_interactions && <Link className="text-link" to={'/reclamations?client='+id}>Dossiers du service client</Link>}
         {client.is_prospect && auth.can("prospects.view") && (
-          <Link className="text-link" to="/prospects">Retour aux prospects</Link>
+          <Link className="text-link" to={routes.prospects}>Retour aux prospects</Link>
         )}
       </div>
       <nav className="workspace-tabs" aria-label="Sections de la fiche client">
@@ -689,9 +695,12 @@ function ClientWorkspacePage({ id }: { id: string }) {
               {tab === "interactions" ? "une interaction" : "une opportunité"}
             </Button>
           </div>
-          {selectedVisit && <Button variant="text" onClick={()=>setParams({onglet:"interactions"})}>Toutes les interactions</Button>}
+          {selectedInteraction && <Button variant="text" onClick={()=>setParams({onglet:"interactions"})}>Toutes les interactions</Button>}
           {activityList(tab)}
-          {tab==='opportunities'&&<p><Link className="text-link" to="/opportunites">Retour au pipeline</Link>{selectedOpportunity&&<> · <Button variant="text" onClick={()=>setParams({onglet:'opportunities'})}>Toutes les opportunités de cette fiche</Button></>}</p>}
+          {tab==='interactions' && client.permissions.view_interactions && auth.can("interactions.view") &&
+            <Link className="text-link" to={routes.interactions}>Historique des interactions</Link>}
+          {tab==='opportunities'&&<p>{client.permissions.view_opportunities && auth.can("opportunities.view") &&
+            <Link className="text-link" to={routes.pipeline}>Retour au pipeline</Link>}{selectedOpportunity&&<> · <Button variant="text" onClick={()=>setParams({onglet:'opportunities'})}>Toutes les opportunités de cette fiche</Button></>}</p>}
         </section>
       ) : (
         <section className="card">

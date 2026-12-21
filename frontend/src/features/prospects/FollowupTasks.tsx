@@ -1,3 +1,4 @@
+import { useCommercialRoutes } from '../../components/layout/Navigation';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -59,8 +60,10 @@ function TaskDialog({row,action,task,close,closed=false,objective='',due=''}:{
       const path = row.party_id ? `/api/clients/${row.party_id}/opportunities/${row.id}/` : `/api/prospects/${row.id}/`;
       const data = Object.fromEntries(Object.entries(values).filter(([,v])=>v!==''));
       await mutate(path,{version,followup:{action,id:task?.id,...data}},'PATCH');
-      for(const key of ['agenda-tasks','followup-tasks','prospect-followups','prospects','opportunities','opportunity-pipeline','interactions'])
-        void cache.invalidateQueries({queryKey:[key]});
+      // Keep the source list mounted until it has refreshed the parent version.
+      // Navigating first can cancel its request and reopen a stale task editor on return.
+      const affected=['agenda-tasks','followup-tasks','prospect-followups','prospects','opportunities','opportunity-pipeline','interactions'];
+      await Promise.all(affected.map(key=>cache.invalidateQueries({queryKey:[key]})));
       if(action==='create') navigate(destination(!!row.party_id));
     }}/>;
 }
@@ -99,6 +102,7 @@ export function TaskCard({row,task}:{row:Parent & {can_edit:boolean};task:Task})
 export function FollowupWorkspace({legacy}:{legacy:React.ReactNode}) {
   const auth = useAuth();
   const [params] = useSearchParams();
+  const routes=useCommercialRoutes();
   const source = params.get('suivi');
   const prospect = auth.can('clients.view') && auth.can('prospects.view');
   const opportunity = auth.can('clients.view') && auth.can('opportunities.view');
@@ -111,7 +115,7 @@ export function FollowupWorkspace({legacy}:{legacy:React.ReactNode}) {
   return <>
     <nav className="flex flex-wrap gap-2 mb-4" aria-label="Vues des relances">
       {links.map(([key,label])=><Link key={key} className={key===(source||'')?'button button-primary':'button'}
-        to={key?root+'?suivi='+key:root}>{label}</Link>)}
+        aria-current={key===(source||'')?'page':undefined} to={routes.followups(key)}>{label}</Link>)}
     </nav>
     {!source ? legacy : source==='renouvellements' && renewals ? <Renewals/> :
       links.some(([key])=>key===source) ? <Tasks opportunity={source==='opportunites'}/> :
@@ -122,6 +126,7 @@ export function FollowupWorkspace({legacy}:{legacy:React.ReactNode}) {
 function Tasks({opportunity}:{opportunity:boolean}) {
   const auth = useAuth();
   const [params,setParams] = useSearchParams();
+  const routes=useCommercialRoutes();
   const source = opportunity?'opportunites':'prospects';
   const page = Number(params.get('page'))||1;
   const query = useQuery({queryKey:['followup-tasks',auth.identity?.session.id,params.toString()],
@@ -141,7 +146,7 @@ function Tasks({opportunity}:{opportunity:boolean}) {
   }
   return <>
     <div className="page-heading"><h1>{opportunity?'Suivi des opportunités':'Suivi des prospects'}</h1>
-      <Link className="text-link" to={opportunity?'/opportunites':root}>{opportunity?'Ouvrir le pipeline':'Voir les prochaines actions'}</Link></div>
+      <Link className="text-link" to={opportunity?routes.pipeline:routes.followups('')}>{opportunity?'Ouvrir le pipeline':'Voir les prochaines actions'}</Link></div>
     <form className="client-filters history-filters" key={params.toString()} onSubmit={e=>{
       e.preventDefault();
       const next=new URLSearchParams({suivi:source});
@@ -164,6 +169,9 @@ function Tasks({opportunity}:{opportunity:boolean}) {
         Utilisez « Planifier une relance » depuis {opportunity?'le pipeline':'les prochaines actions'}.</StatePanel>:<>
         {query.data.results.map(row=><section className="my-5" key={row.id}>
           <h2>{row.display_name ?? row.party_name+' · '+row.title}</h2>
+          {opportunity
+            ? row.party_id && <Link className="text-link" to={`/clients/${row.party_id}?onglet=opportunities&opportunite=${row.id}`}>Ouvrir l’opportunité</Link>
+            : <Link className="text-link" to={`/clients/${row.id}`}>Ouvrir la fiche du prospect</Link>}
           {row.tasks.map(task=><TaskCard key={task.id} task={task} row={row}/>)}
         </section>)}
         <div className="pagination"><span>{query.data.count} fiche(s) · page {page}</span>

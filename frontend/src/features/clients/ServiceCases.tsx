@@ -1,3 +1,4 @@
+import { useCommercialRoutes } from '../../components/layout/Navigation';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -108,6 +109,7 @@ export default function ServiceCases({period}:{period?:Period}){
   const [params,setParams]=useSearchParams();
   const [editor,edit]=useState<Editor>();
   const [agendaPage,setAgendaPage]=useState(1);
+  const routes=useCommercialRoutes();
   const client=params.get('client')||'';
   const tab=params.get('registre');
   const kind=tab==='request'||tab==='suggestion'?tab:'complaint';
@@ -143,7 +145,7 @@ export default function ServiceCases({period}:{period?:Period}){
   return <section className={period?'min-w-0':'space-y-4'} aria-label="Service client">
     {period?<h3>Service client</h3>:<>
       <h1>Gestion des réclamations, demandes et propositions</h1>
-      {client&&<p><Link className="text-link" to={'/clients/'+client}>Retour à la fiche</Link> · <Button variant="text" onClick={()=>update({client:''})}>Toutes les fiches</Button></p>}
+      {client&&<p><Link className="text-link" to={routes.client(client)}>Retour à la fiche</Link> · <Button variant="text" onClick={()=>update({client:''})}>Toutes les fiches</Button></p>}
       <nav className="workspace-tabs" aria-label="Registres">
         {options(registers).map(o=><button key={o.value} type="button" aria-current={kind===o.value?'page':undefined}
           className={kind===o.value?'active':''} onClick={()=>update({registre:o.value,status:''})}>{o.label}</button>)}

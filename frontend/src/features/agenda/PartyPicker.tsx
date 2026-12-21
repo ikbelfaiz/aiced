@@ -26,7 +26,8 @@ export function PartyPicker() {
   </div>;
   return <div>
     <label>Client ou prospect (facultatif)
-      <input value={search} maxLength={200} placeholder="Rechercher par nom" onChange={e=>setSearch(e.target.value)}/>
+      <input value={search} maxLength={200} placeholder="Rechercher par nom"
+        onKeyDown={event=>{if(event.key==='Enter') event.preventDefault();}} onChange={e=>setSearch(e.target.value)}/>
     </label>
     {term.length>=2 && (query.isError?<p role="alert">Recherche indisponible</p>:query.isPending?<p>Recherche…</p>:
       <div className="max-h-36 overflow-auto">

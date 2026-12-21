@@ -10,6 +10,7 @@ import '@fontsource/inter/latin-700.css';
 import './styles.css';
 import './workspace.css';
 import './controls.css';
+import './commercial.css';
 
 document.documentElement.dataset.theme = 'aiced-mineral';
 

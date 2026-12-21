@@ -24,6 +24,12 @@ test('Une tentative conserve la relance et un appel réalisé la clôture', asyn
   await save();
   const task=page.getByRole('article').filter({hasText:name});
   await expect(task).toContainText('En retard');
+  const followups=page.url();
+  await page.locator('section').filter({has:page.getByRole('heading',{name:new RegExp(name)})})
+    .getByRole('link',{name:'Ouvrir la fiche du prospect'}).click();
+  await expect(page.getByRole('heading',{name:'TEST '+name,exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Retour',exact:true}).click();
+  await expect(page).toHaveURL(followups);
   await task.getByText('Sans réponse').click();
   await page.getByLabel('Motif').fill('Tentative synthétique');
   await page.getByLabel('Nouvelle échéance').fill('2099-01-01');
@@ -57,12 +63,21 @@ test('Une opportunité perdue annule la relance associée', async ({page})=>{
   expect(created.status()).toBe(201);
   const id=(await created.json()).id;
   await page.goto('/opportunites?search='+encodeURIComponent(name));
+  const pipeline=page.url();
   await page.getByRole('button',{name:'Planifier une relance'}).click();
   await page.getByLabel('Type de relance').selectOption('opportunity');
   await page.getByLabel('Objectif',{exact:true}).fill(name);
   await page.getByLabel('Échéance',{exact:true}).fill('2099-01-01');
   await page.getByRole('button',{name:'Enregistrer',exact:true}).click();
   const task=page.getByRole('article').filter({hasText:name});
+  await expect(task).toContainText('Planifiée');
+  await page.locator('section').filter({has:page.getByRole('heading',{name:new RegExp(name)})})
+    .getByRole('link',{name:'Ouvrir l’opportunité'}).click();
+  await expect(page).toHaveURL(new RegExp('/clients/'+party+'[?]onglet=opportunities&opportunite='+id));
+  await expect(page.locator('.workspace-activities')).toContainText(name);
+  await page.getByRole('link',{name:'Retour au pipeline'}).click();
+  await expect(page).toHaveURL(pipeline);
+  await page.getByRole('link',{name:'Suivi des opportunités',exact:true}).click();
   await expect(task).toContainText('Planifiée');
   const lost=await page.request.patch(api+id+'/',{headers,data:{version:2,stage:'lost',loss_reason:'Test synthétique'}});
   expect(lost.status()).toBe(200);

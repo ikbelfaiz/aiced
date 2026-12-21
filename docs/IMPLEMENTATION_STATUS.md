@@ -4,6 +4,74 @@ Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) a
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
 
+## B14 · Commercial workspace usability · 2026-12-21
+
+Second UI batch for §1. [Synthetic mobile records](ui-ux-audit/b14-commercial.png) show prospects, follow-ups and interactions. [Commercial styles](../frontend/src/commercial.css) stack fields and actions when the table has at most 1050 px available. Desktop tables remain in use above that width. [Filters](../frontend/src/features/CommercialFilters.tsx) collapse below 1000 px and count non-default options separately from search. Pipeline actions share the heading. The interaction summary shows its own period separately from the filtered count. No business rules or API changes.
+
+The production build and TypeScript checks for the modified tests passed. The final isolated Chromium run passed 55 CRM tests with a 75-second per-test limit, excluding Management. The first run had three failures. Cases and visits now locate their synthetic records by search on paginated lists. Follow-ups initially timed out at 30 seconds. [Navigation coverage](../frontend/e2e/navigation.spec.ts) checks row bounds at 320, 390, 768 and 1440 px, keyboard disclosure, reload and reset. Screenshot review caught a fixed row height, now overridden for stacked rows. The runner rendered the arrow after Opportunités as a missing glyph. Physical devices, screen readers and other browser engines remain unverified.
+
+## B14 · Agenda usability · 2026-12-21
+
+First UI batch for §1 and Q11. [Audit](../UI_UX_AUDIT.md) findings A2, A3, A5, A6, A7 and R2 informed the changes. [Synthetic layout comparison](ui-ux-audit/b14-agenda.png) shows the desktop grid and narrower chronological views.
+
+- [WeeklyCalendar](../frontend/src/features/agenda/WeeklyCalendar.tsx) uses [time blocks](../frontend/src/features/agenda/calendar.ts) to keep consecutive 15-minute appointments distinct. Appointments with intersecting hit areas share a button at the relevant time. Opening it shows the individual times, records and permitted actions. No data is merged. Closing the preview by keyboard returns focus to its trigger.
+- [AgendaPage](../frontend/src/features/agenda/AgendaPage.tsx) starts with a list below 1000 CSS pixels unless the link requests the week grid. Grille toggles it. Filtres exposes month and search controls on narrow screens. Applied searches remain visible. Jump controls move focus to appointments or reminders. The daily summary is identified as separate from history.
+- The preview uses the same action eligibility as the list. The original appointment, closure, interaction and permission APIs remain unchanged. This batch addresses Agenda only. Broader visual, accessibility and form findings remain open.
+
+Verification passed on the isolated stack. TypeScript, the Agenda test type check and Vite completed with a bundle-size warning. All 54 selected Chromium scenarios across 14 files passed together. [Agenda tests](../frontend/e2e/agenda.spec.ts) use synthetic calendar responses for overlap geometry, focus, archive inspection, sticky hours and overflow checks at 1440, 1024, 768, 390 and 320 px. The first appointment heading was visible at 320 × 740 in the compact fixture. Physical touch devices and screen readers remain unverified.
+
+## B13 · Commercial journey validation · 2026-12-21
+
+[Commercial journey tests](../frontend/e2e/commercial-journeys.spec.ts) create synthetic records through the UI and exercise the existing gateway and services. No mocked business responses in these three tests.
+
+| Scope | Journey | Verified boundary |
+|---|---|---|
+| Q08–Q12 | Qualify a prospect, schedule and complete a visit, open its report from history, create an opportunity, add two reminders and mark the opportunity lost from Agenda. | Only the opportunity objective moves to cancelled history with the loss reason. The independent reminder stays open. A manual win is unavailable. |
+| Q04, Q06, Q10–Q11, §6 | Give the same client a complaint and a renewal on the same date. Resolve the complaint from its Agenda link, record feedback, return and complete the renewal. | The renewal remains actionable after complaint closure. Both records appear once in history and the recorded feedback cannot be entered twice through the form. |
+| §1, Q13, Q27 | On a 390 px viewport, open Fidélisation, create a campaign and an action, attempt premature closure, finish the action and close the campaign. Open the linked URL in a separate IT session. | Closure waits for open work. History persists after reload. The restricted session sees no action data and receives HTTP 403 on campaign detail. |
+
+The first run exposed a version conflict when immediately creating another reminder after returning to the pipeline. [FollowupTasks.tsx](../frontend/src/features/prospects/FollowupTasks.tsx) now awaits the active query refresh before navigation. Backend version checks and authorization are unchanged.
+
+TypeScript, the separate journey test type check and the Vite build passed with a bundle-size warning. All 53 selected Chromium tests across 14 files passed together on the corrected build in four minutes, including concurrent edit rejection.
+
+This covers the commercial side of step 6. Joint review with domain A, production data, physical mobile devices and pending C2, C4 and C5 integrations are outside this run.
+
+## B12 review · 2026-12-21
+
+This pass addresses the personal scheduling gap in Q11–Q12. It does not close every remaining CRM requirement. See [requirements](AICED_REQUIREMENTS.md), [shared dependencies](API_CONTRACTS.md) and [open questions](open-questions.md).
+
+| Scope | Confirmed functionality and evidence | Remaining dependency |
+|---|---|---|
+| B01, B10, B11 · §1, §4 | Commercial tabs, contextual links and guarded intelligence navigation in `frontend/src/components/layout/Navigation.tsx` and `frontend/src/features/intelligence/`. | Approved intelligence workflows, joint review and domain A reporting. |
+| B02–B04 · Q08–Q10 | Qualification, pipeline stages, amount summaries and linked task history in `frontend/src/features/prospects/`, `opportunities/OpportunityPipeline.tsx` and `backend/commercial/followups.py`. | Identity handoff and C2 verified evidence for an opportunity win. No manual substitute. |
+| B05–B06 · Q11–Q12 | `frontend/src/features/clients/ClientWorkspace.tsx` and `agenda/AppointmentEditor.tsx` share the Agenda form. A booking from a client or prospect fixes the record and organization. The calendar opens on the selected day. Saving under filters offers a link to that day. | Team scope, C4 compliance sources, official visit template and delegation policy. |
+| B07 · Q06 | Explicit commitments and their own dated reminders in `backend/clients/renewals.py` and `frontend/src/features/clients/Renewals.tsx`. | Assignment policy and source evidence. |
+| B08 · Q13 | Personal actions, campaign planning and linked progress in `backend/commercial_service/campaigns.py`. | C5 eligibility, communication preferences, delegation and attribution. |
+| B09 · §6, Q04 | Case registers, linked reminders and valid feedback in `backend/clients/cases.py`. | Import mapping, dedicated permissions, other feedback sources and invitation denominator. |
+
+`AgendaPage.tsx` checks the appointment start against the browser clock before offering completion or absence. A visit requires a linked record for a report. An absence remains possible without one after the start. Editing and cancellation keep their existing rules. `backend/clients/agenda.py` remains authoritative for time, scope, versions and duplicates. No schema, API, CARTHAGO or permission changes.
+
+Verification passed on the isolated synthetic stack. TypeScript and Vite completed with a bundle-size warning. All 50 selected Chromium tests in 13 files passed together. `agenda.spec.ts` covers prospect scheduling, rescheduling, timing restrictions, filtered saves and unlinked absence. `visits.spec.ts` exercises booking from a client record through the completed report. `navigation.spec.ts` uses mocked permissions to check missing write access and an unauthorized organization. No production deployment.
+
+## B11 update · 2026-12-21
+
+§1 and §4 SR, Q27 DC. Step 6 commercial intelligence navigation is implemented in `frontend/src/features/intelligence/pages.ts`, `CommercialIntelligence.tsx`, `frontend/src/app/App.tsx` and `frontend/src/components/layout/Navigation.tsx`. The three routes under `/intelligence-commerciale/` require client access. Their links reuse authorized CRM destinations and retain the existing destination checks. Renewals require financial access. These pages request no business records.
+
+Fidélisation, Documents intelligents and Recommandations describe unavailable functions and distinguish existing tools. No automatic targeting, document processing, scoring, generated suggestions, AI assistant, new API or policy is enabled. [Workflow questions](open-questions.md) and the joint review remain open.
+
+Verification passed on the isolated synthetic stack. TypeScript and Vite completed with a bundle-size warning. All 47 selected Chromium regressions across 13 files passed together after isolating the Agenda archive test by its unique synthetic name. Four mocked navigation scenarios cover direct denials, permission-specific shortcuts, absence of business requests on entry, saved pipeline filters and navigation at 320 px. No production deployment.
+
+## B10 update · 2026-12-21
+
+Commercial navigation (§1 SR, Q08–Q12 DC and §6 SR). This frontend increment covers links and return paths. The existing business rules and remaining gaps below still apply.
+
+- `frontend/src/components/layout/Navigation.tsx` and `AppShell.tsx` keep applied queries in the mounted session. Explicit returns to prospects, pipeline and interaction history restore filters and page. The follow-up views retain independent queries. A full reload keeps the current URL and clears the in-memory return destinations.
+- `frontend/src/features/prospects/FollowupTasks.tsx` links tasks to their prospect or exact opportunity. `clients/ServiceCases.tsx` returns to the last client tab only for the matching client. Existing permission gates still apply.
+- `frontend/src/features/interactions/interactionPath.ts`, `InteractionHistory.tsx`, `agenda/AgendaPage.tsx` and `clients/ClientWorkspace.tsx` open the recorded exchange by ID through the existing scoped detail API. Visit bookmarks retain `visite`. Other exchanges use `interaction`. The full history remains reachable. Browser Back and Forward synchronize the history search.
+- Scoped intelligence entry points and the joint review in step 6 of the team plan remain separate. No change to backend contracts, policies, CARTHAGO, database or finance.
+
+Verification on the isolated synthetic stack included the preceding Agenda changes. TypeScript and the Vite production build passed with a bundle-size warning. The first browser run exposed a Client 360 rendering regression across the nested permission outlet. Moving session context above both route levels fixed it. The corrected build passed 42 of 43 CRM tests together. After correcting a dropdown locator in the test, all 11 mocked navigation tests passed again, covering the remaining case. All 43 selected scenarios passed across these runs. No deployment or production-data test.
+
 ## B09 update · 2026-12-21
 
 Local review only. `frontend/src/features/clients/ServiceCases.tsx` and `backend/clients/cases.py` implement manual registers at `/reclamations`, filtered links from Client 360 and dated Agenda reminders. A linked complaint preserves the request, its feedback and its history. No workbook import, CARTHAGO writes, new IAM grants, approval automation or reporting dashboard. Confirm the access and lifecycle choices before production.
@@ -105,7 +173,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | §1 SR navigation | Partial | B01 workspace and shell verified above. Dedicated Revenus, advanced segmentation, LAB/FT, service registers, Actions and both KPI views remain outside B01. | Role matrix, profile template |
 | §1 SR interaction labels and history | Implemented | H/C. Workspace includes Résumé de l’appel, Résumé de l’e-mail and Rapport de visite. History filters occurrence dates in Tunis time. Regression check prospect access and return state. | Q11–Q12 for completion |
 | §1 SR activity and pipeline | Partial | D/O. Daily counts and date ranges exist. Complete day/period distribution controls and colored count/amount views by outcome. | Q07, Q09 |
-| §1/§4 SR Assistant IA and Intelligence Commerciale | Missing | R/C. No dedicated workflows for scoped assistance, Fidélisation, Documents intelligents or Recommandations found. Add navigation and define allowed data before processing. | Q27, workflow definitions |
+| §1/§4 SR Assistant IA and Intelligence Commerciale | Partial | B11 provides guarded navigation and CRM shortcuts for three commercial intelligence entries. Assistant IA and dedicated processing remain unavailable. | Q27, approved sources and workflows |
 | BR-001 confirmed | Missing | C/I/D. Build distinct-party activity over all accounts using completed qualifying operations in the rolling 12 calendar months through reference date. Exclude rejected, cancelled and future events. Return unknown for insufficient negative history. | Event mapping and coverage, dividend treatment |
 | BR-002 SR | Missing | C/I/D. Account keys and dates exist. Live encours is unavailable. Sum securities and cash at compatible dates and currency across accounts, deduplicate customers. | Approved valuations and basis |
 | BR-003 SR | Missing | D/C. Compute (Nf − Nn) / Ni × 100 from opening and closing populations and acquisitions. Handle zero base as N/A and flag anomalies without clamping. | BR-001, acquisition history and cohort review |

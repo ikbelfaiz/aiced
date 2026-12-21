@@ -36,6 +36,59 @@ async function mockSession(page: Page, grants = permissions) {
   });
 }
 
+test("Commercial records keep actions in view and filters survive reload", async ({page}) => {
+  await mockSession(page);
+  const pager = {count: 1, previous: null, next: null};
+  await page.route("**/api/prospects/follow-ups/**", route => route.fulfill({json: {
+    ...pager, business_date: "2026-01-01", business_timezone: "Africa/Tunis", buckets: {today:1},
+    results: [{...prospect, next_action: "Appel de suivi", next_action_date: "2026-01-01"}],
+  }}));
+  await page.route("**/api/clients/activity-report/", route => route.fulfill({json: {
+    date_from: "2026-01-01", date_to: "2026-01-30", interactions: {total: 5, by_kind: {call: 4, email: 1}},
+  }}));
+  await page.route("**/api/interactions/**", route => route.fulfill({json: {
+    ...pager, results: [{id:"i1", party_id:prospect.id, party_name:prospect.display_name,
+      is_prospect:true, kind:"call", subject:"Appel de démonstration", notes:"Note de test",
+      occurred_at:"2026-01-01T12:00:00Z", author_id:"demo", author_name:"Équipe test", version:1}],
+  }}));
+  for (const path of ["prospects", "prospects/relances", "interactions"]) {
+    await page.goto("/" + path);
+    const row = page.getByRole("row").filter({hasText: prospect.display_name}).first();
+    await expect(row).toBeVisible();
+    if (path.includes("relances")) await expect(page.locator('nav[aria-label="Vues des relances"] [aria-current="page"]')).toHaveCount(1);
+    for (const width of [1440, 768, 320, 390]) {
+      await page.setViewportSize({width,height:844});
+      await expect.poll(() => row.evaluate(el => {
+        const box = el.closest(".table-scroll")!.getBoundingClientRect();
+        const bounds = el.getBoundingClientRect();
+        return document.documentElement.scrollWidth <= innerWidth &&
+          [...el.querySelectorAll("th, a, button")].every(item => {
+            const rect = item.getBoundingClientRect();
+            return rect.left >= box.left - 1 && rect.right <= box.right + 1 &&
+              rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
+          });
+      })).toBe(true);
+      await expect(row.locator("a").last()).toBeVisible();
+    }
+    await row.screenshot({path: "../.local/ui-review/screens/crm-" + path.split("/").pop() + ".png"});
+  }
+  await expect(page.getByText("1 interaction(s) dans cette sélection")).toBeVisible();
+  await expect(page.getByRole("region",{name:"Synthèse des interactions"})).toContainText("5");
+  await page.goto("/opportunites");
+  const toggle = page.getByRole("button",{name:/Filtres et tri/});
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Statut",{exact:true}).selectOption("open");
+  await expect(toggle).toContainText("(1)");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(toggle).toContainText("(1)");
+  await toggle.click();
+  await expect(page.getByLabel("Statut",{exact:true})).toHaveValue("open");
+  await page.getByRole("button",{name:"Réinitialiser les filtres"}).click();
+  await expect(toggle).toContainText("(0)");
+});
+
 test("Module visibility follows grants and draft totals are removed", async ({ page }) => {
   await mockSession(page, ["imports.view"]);
   await page.goto("/tableau-de-bord");
@@ -111,6 +164,71 @@ test("Commercial deep links retain separate filters across tabs, history and sid
   await expect(page.getByLabel("Statut du prospect")).toHaveValue("qualified");
 });
 
+test("Follow-up views keep separate filters and respect explicit resets", async ({ page }) => {
+  await mockSession(page);
+  await page.goto("/prospects/relances?suivi=prospects&task_owner=Equipe&page=2");
+  const views = page.getByRole("navigation", { name: "Vues des relances" });
+  await views.getByText("Suivi des opportunités").click();
+  await expect(page.getByLabel("Responsable", { exact: true })).toHaveValue("");
+  const taskState = page.getByRole("combobox", { name: "Statut", exact: true });
+  await taskState.selectOption("late");
+  await page.getByRole("button", { name: "Filtrer", exact: true }).click();
+  await views.getByText("Suivi des prospects").click();
+  await expect(page.getByLabel("Responsable", { exact: true })).toHaveValue("Equipe");
+  await expect(page).toHaveURL(/task_owner=Equipe&page=2/);
+  await page.getByRole("link", { name: "Réinitialiser", exact: true }).click();
+  await views.getByText("Suivi des opportunités").click();
+  await expect(taskState).toHaveValue("late");
+  await views.getByText("Suivi des prospects").click();
+  await expect(page).toHaveURL(/relances\?suivi=prospects$/);
+});
+
+test("Interaction search matches browser history in both directions", async ({ page }) => {
+  await mockSession(page);
+  await page.goto("/interactions?search=Initial");
+  const field = page.locator("#history-search");
+  await field.fill("Suivant");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/search=Suivant/);
+  await page.goBack();
+  await expect(field).toHaveValue("Initial");
+  await page.goForward();
+  await expect(field).toHaveValue("Suivant");
+});
+
+test("Prospect return preserves the applied search without exposing restricted links", async ({ page }) => {
+  await mockSession(page, ["clients.view", "prospects.view"]);
+  await page.goto("/prospects?recherche=Contact");
+  await page.getByRole("link", { name: prospect.display_name }).click();
+  await page.getByRole("button", { name: "Opportunités", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Planifier un rendez-vous" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Retour au pipeline" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Retour aux prospects" }).click();
+  await expect(page.getByLabel("Rechercher un prospect")).toHaveValue("Contact");
+});
+
+test("Booking needs both interaction access and a writable organization for this record", async ({ page }) => {
+  await mockSession(page);
+  await page.goto("/clients/test-1");
+  const schedule = page.getByRole("button", { name: "Planifier un rendez-vous" });
+  await expect(page.getByRole("heading", { name: prospect.display_name })).toBeVisible();
+  await expect(schedule).toHaveCount(0);
+  await mockSession(page, [...permissions, "interactions.manage"]);
+  let writes = 0;
+  await page.route("**/api/agenda/**", route => {
+    if (route.request().method() !== "GET") writes++;
+    return route.fulfill({ json: {
+      organizations: [{ id: "other", name: "Organisation de test" }],
+      business_timezone: "Africa/Tunis", business_date: "2030-01-01", parties: [],
+    } });
+  });
+  await page.reload();
+  await schedule.click();
+  await expect(page.getByText("Planification non autorisée pour cette organisation")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Enregistrer")).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
 test("Restricted users see only permitted tabs and no unavailable module links", async ({ page }) => {
   await mockSession(page, ["clients.view", "prospects.view"]);
   await page.goto("/prospects/relances");
@@ -123,6 +241,79 @@ test("Restricted users see only permitted tabs and no unavailable module links",
   await expect(page.getByText("Pipeline non autorisé")).toBeVisible();
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(page).toHaveURL(/tableau-de-bord$/);
+});
+
+const intelligence = [
+  ["Fidélisation", "/intelligence-commerciale/fidelisation"],
+  ["Documents intelligents", "/intelligence-commerciale/documents"],
+  ["Recommandations", "/intelligence-commerciale/recommandations"],
+] as const;
+
+test("Intelligence requires client access on every direct route", async ({ page }) => {
+  await mockSession(page, ["imports.view", "opportunities.view"]);
+  for (const [, path] of intelligence) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Accès non autorisé" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Intelligence commerciale" })).toHaveCount(0);
+    await expect(page.locator("#available-tools")).toHaveCount(0);
+  }
+});
+
+test("Intelligence offers only authorized shortcuts and loads no business records", async ({ page }) => {
+  await mockSession(page, ["clients.view"]);
+  const api: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/")) api.push(path);
+  });
+  for (const [label, path] of intelligence) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(label + " · AICED");
+    await expect(page.locator(".page-heading")).toContainText("À venir");
+    const links = page.getByRole("region", { name: "Outils disponibles" }).getByRole("link");
+    await expect(links).toHaveCount(1);
+    await expect(links).toHaveAttribute("href", "/clients");
+  }
+  expect([...new Set(api)].sort()).toEqual(["/api/auth/access/", "/api/session/"]);
+});
+
+test("Commercial shortcuts preserve the pipeline and keep renewals permission-specific", async ({ page }) => {
+  await mockSession(page);
+  await page.goto("/opportunites?search=Alpha&status=open");
+  await page.getByRole("button", { name: "Intelligence commerciale" }).click();
+  const menu = page.getByRole("navigation", { name: "Modules" });
+  const tools = page.getByRole("region", { name: "Outils disponibles" });
+  await menu.getByRole("link", { name: "Fidélisation" }).click();
+  await expect(tools.getByRole("link", { name: "Campagnes" })).toHaveAttribute("href", "/campagnes");
+  await expect(tools.getByRole("link", { name: "Renouvellements" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "Documents intelligents" }).click();
+  await expect(tools.getByRole("link", { name: "Interactions clients" })).toHaveAttribute("href", "/interactions");
+  await menu.getByRole("link", { name: "Recommandations" }).click();
+  await expect(menu.locator('[aria-current="page"]')).toHaveText("Recommandations");
+  await tools.getByText("Pipeline des opportunités").click();
+  await expect(page.locator("#pipeline-search")).toHaveValue("Alpha");
+  await expect(page.getByLabel("Statut", { exact: true })).toHaveValue("open");
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page).toHaveURL(/intelligence-commerciale\/recommandations$/);
+});
+
+test("Mobile intelligence navigation closes the menu and exposes authorized renewals", async ({ page }) => {
+  await mockSession(page, [...permissions, "clients.view_financial"]);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/tableau-de-bord");
+  for (const [label] of intelligence) {
+    await page.getByLabel("Ouvrir la navigation").click();
+    const group = page.getByRole("button", { name: "Intelligence commerciale" });
+    if (await group.getAttribute("aria-expanded") === "false") await group.click();
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await expect(page.locator(".sidebar-open")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (label === "Fidélisation") {
+      await expect(page.getByRole("link", { name: "Renouvellements" })).toHaveAttribute("href", "/prospects/relances?suivi=renouvellements");
+    }
+  }
 });
 
 test("Pipeline-only access opens the permitted view directly", async ({ page }) => {

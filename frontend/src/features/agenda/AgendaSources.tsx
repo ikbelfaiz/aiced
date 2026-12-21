@@ -8,7 +8,6 @@ import { Renewals } from '../clients/Renewals';
 import { pageSchema, TaskCard } from '../prospects/FollowupTasks';
 
 import ServiceCases from '../clients/ServiceCases';
-export { PartyPicker } from './PartyPicker';
 
 type Period = {from:string; to:string; archive:boolean; mine:boolean; search:string};
 
@@ -58,7 +57,7 @@ export function AgendaSources({period,toggle}:{period:Period; toggle:()=>void}) 
 
   return <section className="card workspace-card my-4" aria-label="Relances de la période">
     <div className="flex flex-wrap justify-between gap-3">
-      <h2>Relances {period.archive?'clôturées ou annulées':'à traiter'}</h2>
+      <h2 id="agenda-reminders" tabIndex={-1}>Relances {period.archive?'clôturées ou annulées':'à traiter'}</h2>
       <label className="agenda-reminder-scope">Périmètre des relances <select value={period.mine?'mine':'scope'} onChange={toggle}>
         <option value="mine">Mes relances</option>
         <option value="scope">Toutes les fiches autorisées</option>

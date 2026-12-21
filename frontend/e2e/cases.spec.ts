@@ -19,6 +19,9 @@ test('Service client, retour client et réclamation liée',async({page})=>{
   const day=await dialog.getByLabel('Date de réception').inputValue();
   await dialog.getByLabel('Date de relance').fill(day);
   await save();
+  // Requests with the same follow-up date can span several pages.
+  await page.getByLabel('Recherche',{exact:true}).fill(name);
+  await page.getByRole('button',{name:'Filtrer',exact:true}).click();
   const row=page.getByRole('article').filter({hasText:name});
   await row.getByText('Saisir l’avis client').click();
   await dialog.getByLabel('Avis reçu').selectOption('neutral');

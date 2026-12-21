@@ -49,14 +49,29 @@ test('Unscheduled visit, revision, opportunity, follow-up and scheduled report',
   await dialog.getByLabel('Heure de début').fill('10:00');
   await dialog.getByLabel('Heure de fin').fill('11:00');
   await save();
+  const searchAgenda = page.getByLabel('Rechercher dans l’agenda');
+  await expect(page).toHaveURL(/day=2031-03-04/);
+  await searchAgenda.fill(callTitle);
+  await searchAgenda.press('Enter');
   await expect(page.getByRole('heading',{name:callTitle,exact:true})).toBeVisible();
-  const csrf=(await(await page.request.get('/api/auth/csrf/')).json()).csrfToken;
-  const organization_id=(await(await page.request.get('/api/agenda/context/')).json()).organizations[0].id;
-  const item=await page.request.post('/api/agenda/',{headers:{'X-CSRFToken':csrf},data:{
-    organization_id,party_id,title:name,kind:'visit',date:'2020-01-05',start_time:'10:00',end_time:'11:00',
-  }});
-  expect(item.status()).toBe(201);
-  await page.goto('/agenda?view=day&month=2020-01&day=2020-01-05');
+  await page.goto('/clients/'+party_id);
+  await page.getByRole('button',{name:'Planifier un rendez-vous'}).click();
+  await expect(dialog.getByText('TEST '+name,{exact:true})).toBeVisible();
+  await expect(dialog.getByLabel('Client ou prospect',{exact:false})).toHaveCount(0);
+  await expect(dialog.locator('option[value=internal]')).toHaveCount(0);
+  await dialog.getByLabel('Titre').fill(name);
+  await dialog.getByLabel('Type d’activité').selectOption('visit');
+  await dialog.getByLabel('Date du rendez-vous').fill('2020-01-05');
+  await dialog.getByLabel('Heure de début').fill('10:00');
+  await dialog.getByLabel('Heure de fin').fill('11:00');
+  const created=page.waitForResponse(r=>r.url().endsWith('/api/agenda/')&&r.request().method()==='POST');
+  await save();
+  const response=await created;
+  expect(response.status()).toBe(201);
+  expect((await response.json()).party_id).toBe(party_id);
+  await expect(page).toHaveURL(/agenda\?view=day&month=2020-01&day=2020-01-05/);
+  await searchAgenda.fill(name);
+  await searchAgenda.press('Enter');
   await expect(page.locator('article').filter({hasText:name})).toContainText('Passé · à renseigner');
   await page.locator('article').filter({hasText:name}).getByText('Terminer').click();
   await expect(dialog.getByLabel('Objectif de la visite')).toHaveValue(name);
@@ -65,6 +80,8 @@ test('Unscheduled visit, revision, opportunity, follow-up and scheduled report',
   await dialog.getByLabel('Résultat de la visite').fill('Test');
   await save();
   await page.getByRole('button',{name:'Historique',exact:true}).click();
+  await page.getByLabel('Rechercher dans l’agenda').fill(name);
+  await page.getByLabel('Rechercher dans l’agenda').press('Enter');
   await page.getByRole('link',{name:'TEST '+name}).click();
   await expect(page.getByText(/Agence test/)).toBeVisible();
 });

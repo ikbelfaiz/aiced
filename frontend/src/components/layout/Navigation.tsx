@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import {
   ArrowLeft, Bot, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined,
@@ -7,13 +7,40 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useDesignPreview } from "../../features/useDesignPreview";
+import { intelligencePages } from "../../features/intelligence/pages";
 import "./navigation.css";
 
 type Tab = { label: string; path: string; search?: string };
 type Entry = { label: string; path?: string; search?: string; allowed?: boolean; tabs?: Tab[] };
 type Section = Entry & { icon: LucideIcon; items?: Entry[]; expanded?: boolean };
 
-export function useSections(): Section[] {
+type SavedViews = {
+  last?: string;
+  filters: Record<string, string>;
+  followups: Record<string, string>;
+  client?: { path: string; search: string };
+};
+
+// The client permission gate has its own router outlet. Share across both route levels.
+export const CommercialViews = createContext<SavedViews>({ filters: {}, followups: {} });
+
+// Destinations are fixed. Only reuse the applied query within this mounted session.
+export function useCommercialRoutes() {
+  const saved = useContext(CommercialViews);
+  return {
+    prospects: "/prospects" + (saved.filters["/prospects"] ?? ""),
+    pipeline: "/opportunites" + (saved.filters["/opportunites"] ?? ""),
+    interactions: "/interactions" + (saved.filters["/interactions"] ?? ""),
+    followups: (source: string) => "/prospects/relances" +
+      (saved.followups[source] ?? (source ? "?suivi=" + source : "")),
+    client: (id: string) => {
+      const path = "/clients/" + encodeURIComponent(id);
+      return path + (saved.client?.path === path ? saved.client.search : "");
+    },
+  };
+}
+
+export function useSections() {
   const { can } = useAuth();
   const clients = can("clients.view");
   const prospects = clients && can("prospects.view");
@@ -26,13 +53,22 @@ export function useSections(): Section[] {
   if (prospects) tabs.push({ label: "Relances prospects", path: "/prospects/relances" });
   // AppShell is scoped to the session. Keep applied filters out of persistent storage.
   const { pathname, search } = useLocation();
-  const [saved, setSaved] = useState<{ last?: string; filters: Record<string, string> }>({ filters: {} });
+  const [saved, setSaved] = useState<SavedViews>({ filters: {}, followups: {} });
   const current = tabs.find(tab => tab.path === pathname);
   const inWorkspace = Boolean(current);
   useEffect(() => {
-    if (inWorkspace) setSaved(previous => ({
-      last: pathname, filters: { ...previous.filters, [pathname]: search },
-    }));
+    if (pathname.startsWith("/clients/")) {
+      setSaved(previous => ({ ...previous, client: { path: pathname, search } }));
+    } else if (inWorkspace || pathname === "/interactions" || pathname === "/prospects/relances") {
+      const source = new URLSearchParams(search).get("suivi") ?? "";
+      const rememberSource = pathname === "/prospects/relances" &&
+        ["", "prospects", "opportunites", "renouvellements"].includes(source);
+      setSaved(previous => ({
+        ...previous, last: inWorkspace ? pathname : previous.last,
+        filters: { ...previous.filters, [pathname]: search },
+        followups: rememberSource ? { ...previous.followups, [source]: search } : previous.followups,
+      }));
+    }
   }, [inWorkspace, pathname, search]);
   for (const tab of tabs) tab.search = tab === current ? search : saved.filters[tab.path];
   const target = current ?? tabs.find(tab => tab.path === saved.last) ?? tabs[0];
@@ -68,14 +104,14 @@ export function useSections(): Section[] {
     { label: "Assistant IA", icon: Bot },
     { label: "Gestion des données", icon: Database, path: "/gestion-donnees",
       allowed: can("imports.view") && can("clients.view_financial") },
-    { label: "Intelligence commerciale", icon: Lightbulb, allowed: clients, items: [
-      { label: "Fidélisation" }, { label: "Documents intelligents" }, { label: "Recommandations" },
-    ] },
+    { label: "Intelligence commerciale", icon: Lightbulb, allowed: clients,
+      items: intelligencePages.map(({ label, path }) => ({ label, path })) },
     { label: "Demandes de compte", icon: UserRoundCheck, path: "/administration/comptes", allowed: can("users.manage") },
   ];
-  return sections.filter(s => s.allowed !== false).map(s => ({
+  const visible = sections.filter(s => s.allowed !== false).map(s => ({
     ...s, items: s.items?.filter(item => item.allowed !== false),
   }));
+  return { sections: visible, saved };
 }
 
 function useCurrentPath() {

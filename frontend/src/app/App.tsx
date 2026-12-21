@@ -15,6 +15,8 @@ import { RegistrationReviewPage } from "../features/auth/RegistrationReviewPage"
 import { LoginPage } from "../features/auth/LoginPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { ClientsPage } from "../features/clients/ClientsPage";
+import { CommercialIntelligence } from "../features/intelligence/CommercialIntelligence";
+import { intelligencePages } from "../features/intelligence/pages";
 const ProspectFollowups = lazy(() => import('../features/prospects/ProspectFollowups').then(module=>({default:module.ProspectFollowups})));
 const OpportunityPipeline = lazy(() => import('../features/opportunities/OpportunityPipeline').then(module=>({default:module.OpportunityPipeline})));
 const AgendaPage=lazy(()=>import('../features/agenda/AgendaPage').then(module=>({default:module.AgendaPage})));
@@ -87,6 +89,11 @@ function ClientsGate() {
 function PageTitle() {
   const location = useLocation();
   useEffect(() => {
+    const intelligence = intelligencePages.find(page => page.path === location.pathname);
+    if (intelligence) {
+      document.title = `${intelligence.label} · AICED`;
+      return;
+    }
     document.title = `${location.pathname === "/inscription" || location.pathname === "/register" ? "Inscription" : location.pathname === "/administration/comptes" ? "Demandes de compte" : location.pathname === "/pilotage-crm" ? "Pilotage CRM" : location.pathname === "/activite-commerciale" ? "Activit\u00e9 commerciale" : location.pathname === "/campagnes" ? "Campagnes" : location.pathname === "/actions" ? "Actions commerciales" : location.pathname === "/agenda" ? "Mon agenda" : location.pathname === "/opportunites" ? "Pipeline des opportunit\u00e9s" : location.pathname === "/prospects/relances" ? "Relances prospects" : location.pathname === "/reclamations" ? "Service client" : location.pathname === "/interactions" ? "Historique des interactions" : location.pathname === "/prospects" ? "Prospects" : location.pathname === "/connexion" ? "Connexion" : location.pathname === "/clients" ? "Panorama Clients" : location.pathname.startsWith("/clients/") ? "Client 360°" : location.pathname === "/gestion-donnees" ? "Gestion des données" : "Tableau de bord"} · AICED`;
   }, [location.pathname]);
   return null;
@@ -132,6 +139,9 @@ export function App() {
             }
           />
           <Route element={<ClientsGate />}>
+            {intelligencePages.map(page => (
+              <Route key={page.path} path={page.path} element={<CommercialIntelligence page={page} />} />
+            ))}
             <Route path="/clients" element={<ClientsPage />} />
             <Route
               path="/clients/:id"

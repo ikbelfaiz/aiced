@@ -137,23 +137,9 @@ export function ProspectsPage() {
           Nouveau prospect
         </Button>
       </div>
-      <section className="prospect-metrics" aria-label="Synthèse des prospects">
-        <article className="card">
-          <span>Prospects correspondants</span>
-          <strong>{count ?? "—"}</strong>
-          <small>Périmètre et filtres autorisés</small>
-        </article>
-        {[
-          ["Qualification", "Évaluation commerciale"],
-          ["Prochaine action", "Planification AICED"],
-          ["Conversion en clients", "Non calculée"],
-        ].map(([label, value]) => (
-          <article className="card" key={label}>
-            <span>{label}</span>
-            <strong className="unavailable-value">{value}</strong>
-            <small>Aucune règle de score appliquée</small>
-          </article>
-        ))}
+      <section className="commercial-summary card" aria-label="Synthèse des prospects">
+        <strong aria-live="polite">Prospects correspondants · {count ?? "—"}</strong>
+        <span className="muted">Aucun score appliqué · Conversion en clients non calculée</span>
       </section>
       <section
         className="card filter-card prospect-filters"
@@ -217,7 +203,7 @@ export function ProspectsPage() {
           Créez un contact AICED ou modifiez les filtres.
         </StatePanel>
       ) : (
-        <div className="client-table-card">
+        <div className="client-table-card commercial-records">
           <div
             className="table-scroll"
             tabIndex={0}
@@ -256,17 +242,17 @@ export function ProspectsPage() {
                           : "Personne physique"}
                       </span>
                     </th>
-                    <td>{row.source || "Non renseignée"}</td>
-                    <td className="muted">Non calculé</td>
-                    <td>{row.relationship_manager ?? "Non affecté"}</td>
-                    <td>{displayDate(row.last_interaction)}</td>
-                    <td>
+                    <td data-label="Source">{row.source || "Non renseignée"}</td>
+                    <td data-label="Potentiel" className="muted">Non calculé</td>
+                    <td data-label="Commercial affecté">{row.relationship_manager ?? "Non affecté"}</td>
+                    <td data-label="Dernière interaction">{displayDate(row.last_interaction)}</td>
+                    <td data-label="Prochaine action">
                       {row.next_action || "Non renseignée"}
                       <span className="client-reference">
                         {displayDate(row.next_action_date)}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Statut">
                       <Badge
                         tone={
                           row.status === "qualified"
@@ -280,8 +266,8 @@ export function ProspectsPage() {
                           row.status}
                       </Badge>
                     </td>
-                    <td>
-                      <div className="row-actions">
+                    <td className="record-actions">
+                      <div className="row-actions" role="group" aria-label={`Actions pour ${row.display_name}`}>
                       {row.can_edit && (
                         <>
                           <Button variant="text" onClick={() => setQualifying(row)}>Qualifier</Button>

@@ -1,3 +1,5 @@
+import { CommercialFilters } from '../CommercialFilters';
+import { useCommercialRoutes } from '../../components/layout/Navigation';
 import { NewFollowup } from '../prospects/FollowupTasks';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -34,6 +36,7 @@ function Totals({amounts, count, won}: {amounts?: z.infer<typeof amountSummary>;
 }
 
 export function OpportunityPipeline(){
+  const routes=useCommercialRoutes();
   const auth=useAuth();const [params,setParams]=useSearchParams();
   const appliedSearch = params.get('search') ?? '';
   const [draft,setDraft]=useState(appliedSearch);
@@ -45,8 +48,9 @@ export function OpportunityPipeline(){
   function go(value:number){const next=new URLSearchParams(params);next.set('page',String(value));setParams(next);}
   if(!allowed)return <StatePanel kind="denied" title="Pipeline non autorisé">Les habilitations clients et opportunités sont requises.</StatePanel>;
   return <>
-    <Link className="text-link" to="/prospects/relances?suivi=opportunites">Suivi des opportunités</Link><div className="page-heading"><div><p className="page-eyebrow">AICED · COMMERCIAL</p><h1>Pipeline des opportunités</h1><p className="page-subtitle">Pilotez les échanges commerciaux dans votre périmètre autorisé.</p></div><Link to="/clients" className="button button-primary"><Plus size={16}/>Nouvelle opportunité</Link></div>
+    <div className="page-heading"><div><p className="page-eyebrow">AICED · COMMERCIAL</p><h1>Pipeline des opportunités</h1><p className="page-subtitle">Pilotez les échanges commerciaux dans votre périmètre autorisé.</p></div><div className="commercial-actions"><Link className="text-link" to={routes.followups('opportunites')}>Suivi des opportunités</Link><Link to="/clients" className="button button-primary"><Plus size={16}/>Nouvelle opportunité</Link></div></div>
     <section className="pipeline-filters" aria-label="Filtres du pipeline"><form className="pipeline-search" onSubmit={e=>{e.preventDefault();filter('search',draft);}}><label className="sr-only" htmlFor="pipeline-search">Rechercher par dossier, titre ou notes</label><div className="pipeline-search-input"><Search size={16}/><input id="pipeline-search" placeholder="Rechercher une opportunité…" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)}/></div><Button type="submit">Rechercher</Button></form>
+      <CommercialFilters defaults={{ status:'', ordering:'-updated_at', stage:'', date_basis:'created_on', date_from:'', date_to:'' }}>
       <div className="pipeline-filter-fields"><label><span className="sr-only">Statut</span><select aria-label="Statut" value={params.get('status')??''} onChange={e=>filter('status',e.target.value)}><option value="">Tous les statuts</option>{Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <label>Trier par<select aria-label="Trier par" value={params.get('ordering')??'-updated_at'} onChange={e=>filter('ordering',e.target.value)}><option value="-updated_at">Modification récente</option><option value="updated_at">Modification ancienne</option><option value="title">Titre A–Z</option><option value="-title">Titre Z–A</option><option value="due_date">Échéance croissante</option><option value="-due_date">Échéance décroissante</option></select></label>
       <label>Étape<select value={params.get("stage") ?? ""} onChange={e=>filter("stage",e.target.value)}>
@@ -59,6 +63,7 @@ export function OpportunityPipeline(){
       <label>Du<input type="date" value={params.get("date_from") ?? ""} onChange={e=>filter("date_from",e.target.value)}/></label>
       <label>Au<input type="date" value={params.get("date_to") ?? ""} onChange={e=>filter("date_to",e.target.value)}/></label>
       <Button variant="text" onClick={()=>{setDraft('');setParams({});}}>Réinitialiser les filtres</Button></div>
+      </CommercialFilters>
       </section>
     {query.isPending?<StatePanel kind="loading" title="Chargement du pipeline…"/>:query.isError?<StatePanel kind="error" title="Impossible de charger le pipeline" retry={()=>void query.refetch()}>{query.error.message}</StatePanel>:<>
       <div className="pipeline-summary"><p>{query.data.count} opportunité(s) dans la sélection · {query.data.statuses.open??0} ouvertes avant filtre de statut</p><span>Montants estimés · suivi commercial uniquement</span></div>

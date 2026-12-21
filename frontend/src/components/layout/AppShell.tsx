@@ -16,14 +16,14 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useDesignPreview } from "../../features/useDesignPreview";
-import { MainNavigation, PageNavigation, useSections } from "./Navigation";
+import { CommercialViews, MainNavigation, PageNavigation, useSections } from "./Navigation";
 import { Button } from "../ui";
 
 export function AppShell() {
   const auth = useAuth();
   const preview = useDesignPreview();
   const location = useLocation();
-  const sections = useSections();
+  const { sections, saved } = useSections();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState("");
@@ -207,7 +207,9 @@ export function AppShell() {
             </div>
           )}
           <PageNavigation sections={sections} />
-          <Outlet />
+          <CommercialViews.Provider value={saved}>
+            <Outlet />
+          </CommercialViews.Provider>
           <footer className="app-footer">
             <span>
               AICED · Relation client et pilotage commercial
