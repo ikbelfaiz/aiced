@@ -10,6 +10,13 @@ PROGRESS_FIELDS = ("stage", "opportunity_type", "next_action", "owner_name", "cr
 
 
 class OpportunityInput(StrictSerializer):
+    retry_id = serializers.UUIDField(required=False, write_only=True)
+
+    def validate(self, attrs):
+        if self.partial and "retry_id" in attrs:
+            raise serializers.ValidationError("Identifiant de reprise réservé à la création.")
+        return attrs
+
     followup = FollowupCommand(required=False)
     version = serializers.IntegerField(min_value=1, required=False)
     title = serializers.CharField(max_length=160)

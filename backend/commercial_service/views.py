@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import connection, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, ValidationError
@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.client_admission import scope_fence
 from commercial.contracts import OpportunityInput, PROGRESS_FIELDS
-from commercial.lifecycle import apply_change
+from commercial.lifecycle import apply_change, previous_opportunity
 from commercial_store.models import Opportunity, PartyRef, ActorRef
 from .access import principal, authorize
 from .gate import admit
@@ -94,8 +94,16 @@ class OpportunitiesView(APIView):
             if "version" in values:
                 raise ValidationError("Version interdite \u00e0 la cr\u00e9ation.")
             item = Opportunity(party=reference, author=author)
+        token = values.pop("retry_id", None)
         apply_change(item, values, actor)
-        item.save()
+        if token:
+            # PartyRef is intentionally read/insert only. Serialize just this retry token.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [token.int >> 65])
+            saved = previous_opportunity(item, token)
+            if saved:
+                return Response(OpportunityOutput(saved).data, status=201)
+        item.save(force_insert=bool(token))
         if (
             record(
                 "clients.opportunities_saved",

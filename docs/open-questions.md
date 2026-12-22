@@ -1,5 +1,21 @@
 # Questions ouvertes et décisions provisoires
 
+Depuis le 22 décembre 2026, appliquer [D-010](DECISIONS.md) et les [propositions de l’équipe](TEAM_PROPOSALS.md) en développement. Les questions historiques ci-dessous conservent le contexte. D-011 impose de vérifier et tracer les réponses et propositions client avant tout choix d’équipe. Demander à Ikbel les sources nécessaires manquantes. Inscrire les nouvelles inconnues ici et relier chaque solution proposée à son identifiant. Les droits réels, données sources et politiques de conformité restent à valider avant activation.
+
+## B17 — reprises et revue locale
+
+Le jeton de reprise reste en mémoire tant que le formulaire est ouvert. Après rechargement, vérifier les créations existantes avant une nouvelle saisie. La revue SQLite est limitée aux simulations. Le traitement des conflits de ligne, les corrections autorisées et la publication restent à coordonner avec A. Le contrôle C2 signale une heure de réalisation contradictoire au lieu d’ignorer la différence dans une même journée.
+
+## B16 — préparation des registres et des audiences
+
+- Le contrôle Excel hors ligne ne vaut pas autorisation d’import. Avant publication, convenir avec A des références stables, de l’autorité par champ, du rapprochement des comptes et de la reprise des références calculées à partir des numéros de ligne.
+- C5 reste une simulation. L’origine des préférences par canal, leur date d’effet et la version de segmentation doivent être disponibles avant tout ciblage réel.
+- Les parcours P07 utilisent les listes CRM autorisées. Aucun accès à des pièces externes ni traitement automatique des documents.
+
+## P05 — suivi des actions de campagne
+
+Le [registre](TEAM_PROPOSALS.md) distingue le contact déclaré et la réponse reçue. Pour la recette synthétique, une seule occurrence de chaque étape par action, sans destinataire. Restent ouverts le suivi des contacts multiples, le rattachement à une audience C5 et la preuve de conversion. Aucun résultat financier ne se déduit de ces étapes.
+
 ## B11 — Intelligence commerciale · §1, §4 et Q27
 
 - Fidélisation — quels clients et quels événements sont éligibles, sur quelle période et selon quelles préférences de contact ? Qui valide le ciblage ?
@@ -261,3 +277,7 @@ Le dépôt initial contient uniquement des répertoires vides et neuf documents 
   d'événements approuvé ; `updated_at` ne prouve ni un changement précis ni un envoi.
 - Confirmer le traitement des prospects clos dans les relances : S16 conserve
   les mêmes compteurs tous statuts que la worklist existante et l'indique à l'écran.
+
+### B18 · Assistant IA and integration review
+
+Before enabling AI processing, define the permitted tasks, data fields, processing location, retention, human review and audit with the project owners. P10 supports navigation during development. Domain A still owns authoritative mapping, reconciliation, access and live audience inputs. See D-016.

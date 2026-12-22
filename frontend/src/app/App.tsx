@@ -15,6 +15,7 @@ import { RegistrationReviewPage } from "../features/auth/RegistrationReviewPage"
 import { LoginPage } from "../features/auth/LoginPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { ClientsPage } from "../features/clients/ClientsPage";
+import { AssistantGuide } from "../features/intelligence/AssistantGuide";
 import { CommercialIntelligence } from "../features/intelligence/CommercialIntelligence";
 import { intelligencePages } from "../features/intelligence/pages";
 const ProspectFollowups = lazy(() => import('../features/prospects/ProspectFollowups').then(module=>({default:module.ProspectFollowups})));
@@ -89,6 +90,10 @@ function ClientsGate() {
 function PageTitle() {
   const location = useLocation();
   useEffect(() => {
+    if (import.meta.env.DEV && location.pathname === "/assistant-ia") {
+      document.title = "Assistant IA · AICED";
+      return;
+    }
     const intelligence = intelligencePages.find(page => page.path === location.pathname);
     if (intelligence) {
       document.title = `${intelligence.label} · AICED`;
@@ -139,6 +144,7 @@ export function App() {
             }
           />
           <Route element={<ClientsGate />}>
+            {import.meta.env.DEV && <Route path="/assistant-ia" element={<AssistantGuide />} />}
             {intelligencePages.map(page => (
               <Route key={page.path} path={page.path} element={<CommercialIntelligence page={page} />} />
             ))}

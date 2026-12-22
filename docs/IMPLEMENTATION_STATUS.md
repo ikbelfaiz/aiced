@@ -1,5 +1,47 @@
 # AICED implementation status and proposed roadmap
 
+## B18 · Offline rehearsal, campaign scope and guide · 2026-12-22
+
+[Domain B acceptance](DOMAIN_B_ACCEPTANCE.md) records 16 verified, 7 partial and 3 open. B-24 moved to partial. D-016 records the team proposals. Real publication, reconciliation, audience feeds and AI processing remain unavailable. No shared endpoint or migration changed.
+
+The isolated backend run passed 32 tests across commercial_service and clients.tests_case_review, including rollback, omitted rows, replay, changed scope and revoked access. The frontend production build passed. Both TypeScript checks and all 24 mocked Chromium navigation tests passed, including limited-role, mobile and direct guide access.
+
+Private material remains in 11 tracked files under two reference folders. Ignore new files and exclude both folders from the root Docker context and Git exports. A worktree-attributes archive check returned no private paths. Before distribution, review repository access, existing copies and history with the owners, arrange approved private storage and coordinate any removal. Ignore rules do not protect edits to tracked files.
+
+## B17 · Gateway verification, visit recovery and register review · 2026-12-22
+
+[Current audit](DOMAIN_B_ACCEPTANCE.md) now records 16 verified, 6 partial and 4 open checks. B-13 moved to verified for the bounded handoff. [API and review procedures](API_CONTRACTS.md) document retry lifetime, C2 evidence checks, C3 examples and the synthetic SQLite ledger. C5 tests recheck preferences and segment versions. No migration or new service. No production activation.
+
+- An isolated Compose project served the compiled frontend through the gateway, IAM, Client, Commercial and Integration with a fresh synthetic PostgreSQL database. Fourteen Chromium journeys passed with campaign milestones enabled. Five overlapping checks passed with them disabled, including direct rejection, case alerts, renewal cohort reconciliation and the visit retry. The first campaign screenshot lacked a directory and the new renewal test initially looked up the wrong dropdown label. Both passed after test harness corrections.
+- The visit test loses the server response after each successful post-visit creation. Both retries returned the original ID. The opportunity and appointment forms retain the retry UUID only until dismissed. Changed fields or subsequent edits cannot overwrite the original through replay.
+- Four Agenda and eight campaign gateway checks passed, including IAM revocation, isolation, stale writes and audit behavior. The Agenda schema check now includes the existing party FK from migration 0018, verified against the database.
+- PostgreSQL passed 149 Client, contract and service architecture tests. A separate 30-test run passed 26 Commercial and four register checks, with the register tests also included in the Client suite. The Excel CLI verified first review, byte-identical replay and invalid-row exit status. TypeScript and the production build passed. No actual workbook records were imported.
+- Still open for release are real upstream interfaces, shared role acceptance, production publication, review of previously tracked references and deployment. No Git history change.
+
+## Domain B acceptance review · B16 baseline · 2026-12-22
+
+[Ikbel’s acceptance checklist](DOMAIN_B_ACCEPTANCE.md) covers the local B16 working tree. Of 26 checks, 15 have local verification, 7 are partial and 4 are open. These counts include integration and release checks. B16 navigation used mocked API responses. See B17 for the subsequent service runs. Review tracked private references before further distribution.
+
+## B16 · Customer service, audience review and commercial intelligence · 2026-12-22
+
+[Contract and offline instructions](API_CONTRACTS.md). The registers filter alerts under the existing case scope. Feedback coverage is labeled separately from satisfaction. The local workbook checker reads synthetic Excel files without publishing them. The C5 simulation reduced five account rows to four distinct people, then one eligible member, then zero on revocation. Balsem’s remote feature head remained 764096e during review. Live C5, source publication, identity reconciliation, evidence and Q27 remain separate.
+
+Fidélisation opens due and overdue commitments. Filtering open work leaves the Q06 cohort intact. Documents intelligents opens manual visit history search. Recommandations links to overdue tasks and complaint reminders. These views use existing destination authorization and load no case data on entry.
+
+Verification passed 135 Client tests with isolated PostgreSQL, 25 Commercial tests, 22 mocked Chromium navigation tests, navigation test type checking and the production build. Bundle size and dependency annotations generated warnings. No real recipients, workbook records, full gateway rollout or deployment tested.
+
+## B15 · Prospect interaction shortcuts and campaign tracking · 2026-12-22
+
+Source findings for P01–P09 are in the [team register](TEAM_PROPOSALS.md). ProspectsPage now links to the existing authorized call, email and visit forms. ClientWorkspace consumes each shortcut once. Qualification and conversion guidance describes commercial scope. Client identity handoff remains open. InteractionHistory drops submitted draft text so immediate Back restores the applied search.
+
+P05 adds opt-in contact and response history for ongoing linked actions under the [Commercial contract](API_CONTRACTS.md). Disabled by default. Q13 remains partial for C5 selection, preferences, recipient-level reporting and verified attribution. No migration, sending or financial execution.
+
+Verification on synthetic data passed 131 Client tests on disposable PostgreSQL, 22 Commercial service tests, the frontend build and 20 Chromium navigation tests using mocked responses. A separate restricted PostgreSQL check verified milestone persistence, cross-creator denial and stale versions with admission and audit dependencies mocked. The initial Client test configuration redirected HTTP to HTTPS. The isolated rerun used development settings. One intermittent Back failure passed five consecutive retries after the fix and the full browser suite passed. Build warnings concern bundle size and dependency annotations. No live gateway or production deployment tested in this increment.
+
+## Development decisions · 2026-12-22
+
+[D-010](DECISIONS.md) separates missing templates from production dependencies. D-011 requires source checks before using [team proposals](TEAM_PROPOSALS.md). D-012 confirms the supplied inventory is complete. P01–P09 have individual source findings in the register. Peer review and production gates remain separate. Earlier requests for templates do not block development. Delivery ratings and test results remain unchanged.
+
 Static review on 2026-12-20 against [requirements v1.0](AICED_REQUIREMENTS.md) and application revision `7f77a44`. The baseline was present locally and untracked. This report covers code, declared schemas, routes and selected tests. Running deployments, applied migrations, data coverage, visual fidelity and test outcomes remain unverified. No private workbooks were needed.
 
 **Main dependency.** Current CRM reports count visible records. Published account references lack the transactions, valuation history and effective ownership needed for performance reporting. Keep those reports available while building the underlying facts. Campaigns require an explicit transition because a database constraint admits drafts only.
@@ -170,10 +212,10 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 
 | Requirement | Status | Evidence and remaining work | Dependencies |
 |---|---|---|---|
-| §1 SR navigation | Partial | B01 workspace and shell verified above. Dedicated Revenus, advanced segmentation, LAB/FT, service registers, Actions and both KPI views remain outside B01. | Role matrix, profile template |
+| §1 SR navigation | Partial | B01 workspace and shell verified above. B08 and B09 add Actions and service registers. Dedicated Revenus, advanced segmentation, LAB/FT and both KPI views remain with A. | Role matrix, profile template |
 | §1 SR interaction labels and history | Implemented | H/C. Workspace includes Résumé de l’appel, Résumé de l’e-mail and Rapport de visite. History filters occurrence dates in Tunis time. Regression check prospect access and return state. | Q11–Q12 for completion |
-| §1 SR activity and pipeline | Partial | D/O. Daily counts and date ranges exist. Complete day/period distribution controls and colored count/amount views by outcome. | Q07, Q09 |
-| §1/§4 SR Assistant IA and Intelligence Commerciale | Partial | B11 provides guarded navigation and CRM shortcuts for three commercial intelligence entries. Assistant IA and dedicated processing remain unavailable. | Q27, approved sources and workflows |
+| §1 SR activity and pipeline | Partial | D/O. Daily trends and type distribution support 1–93 days. The pipeline shows colored outcome columns, counts, estimated amounts and available actuals. Live outcome evidence remains open. | Q07, Q09 |
+| §1/§4 SR Assistant IA and Intelligence Commerciale | Partial | B11/B16 provide guarded navigation, pending commitments, visit search and overdue worklists. B18 adds a development-only Assistant IA task guide. AI processing remains unavailable. | Q27, approved sources and workflows |
 | BR-001 confirmed | Missing | C/I/D. Build distinct-party activity over all accounts using completed qualifying operations in the rolling 12 calendar months through reference date. Exclude rejected, cancelled and future events. Return unknown for insufficient negative history. | Event mapping and coverage, dividend treatment |
 | BR-002 SR | Missing | C/I/D. Account keys and dates exist. Live encours is unavailable. Sum securities and cash at compatible dates and currency across accounts, deduplicate customers. | Approved valuations and basis |
 | BR-003 SR | Missing | D/C. Compute (Nf − Nn) / Ni × 100 from opening and closing populations and acquisitions. Handle zero base as N/A and flag anomalies without clamping. | BR-001, acquisition history and cohort review |
@@ -188,8 +230,8 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | Q09 DC | Partial | O. B03 covers the manual workflow, history, date views and totals. Verified completion is gated. Existing broad outcomes remain readable. | Approved C2 producer and historical evidence |
 | Q10 DC | Partial | B04 prospects, calls, opportunities and manual objectives. B07 renewals. B09 closes the linked complaint reminder on resolution. | Verified Q09 evidence |
 | Q11 DC | Partial | B05–B07 and B09. Day, week, month, private appointments, scoped reminders, visits, renewals, cases and archive. Team appointments and compliance reminders remain open. | Q27, C4 |
-| Q12 DC | Partial | B06 covers structured reports, history, linked closure, completed-only counts and optional next steps. Validate the template, assignment and attachment policy. | Official template, Q09–Q11 |
-| Q13 DC | Partial | M/B08. Personal action and campaign lifecycles, categories, objectives, dates, linked progress, history and private archive. Pending eligible audiences, deduplication, preferences, delegated ownership, response and conversion tracking. | Official template, C5, Q27 |
+| Q12 DC | Partial | B06 covers structured reports, history, linked closure, completed-only counts and optional next steps. Validate the template, assignment and attachment policy. | Q09–Q11 and attachment policy. Template optional for development. |
+| Q13 DC | Partial | M/B08. Personal action and campaign lifecycles, categories, objectives, dates, linked progress, history and private archive. B15 adds opt-in action milestones. B16 checks C5 deduplication and exclusions offline. Pending live audiences, preferences, delegation and attributed outcomes. | C5, Q27 and attribution evidence |
 | Q14 DC | Missing | S/D. Add versioned brokerage bands, invalid-value review, preview and measured Pareto. Zero brokerage conveys no activity status. | Q17, starter cutoffs need calibration |
 | Q15 DC | Partial | C/S/I. Raw profession and sector filters exist. Add one verified primary profile, secondary tags, explicit unknown, validation and change history. Never infer VIP or family status. | Approved source mapping and validators |
 | Q16 DC | Missing | S/P. Add independent configurable commercial scoring with evidence, missing-input state, reasons and recalculation history. | Validate middle grades, capacity bands and proposed defaults |
@@ -205,7 +247,7 @@ Paths are relative to the repository root. Each matrix row references these UI, 
 | Q24 DC | Missing | R/S. Implement exact 0–100 classification with versioned boundaries, range validation and display-only rounding. | §5 scoring, override separation |
 | Q25 DC | Partial | A. Existing grants and audit support extensions. Add independent assessment validation, commercial initiation, restricted investigations and immutable original/final override evidence and reviewer history. | Q27 and authorized reviewer matrix |
 | §5 SR visualizations | Missing | D/S. Add global, portfolio and individual views, unassessed counts, PEP/beneficial owner indicators, alerts, review queue, radar, diligence, criterion distributions, exposure matrix, sector concentration and quarterly trends. | Dated assessments, scope, exposure boundaries and BR-002 |
-| §6 SR registers | Partial | B09 manual cases, stable references, linked escalation, optional client/account, assignment, decisions, responses and feedback. | Import mapping, approved access and reference data |
+| §6 SR registers | Partial | B09 manual cases, stable references, linked escalation, optional client/account, assignment, decisions, responses and feedback. B16 adds filtered alert counts and offline Excel checks. | Import mapping, approved access and reference data |
 | §6 SR alerts and KPIs | Partial | B09 closure, overdue reminder, age over 15 then over 7. Scoped counts, mean completed days and outcome rates. | Confirm terminal states and denominators |
 | Q26 DC | Partial | I/R. Read-only protocol, disabled CARTHAGO reader and file staging exist. Add commercial request states, external IDs, replay-safe reconciliation, file fallback and authoritative execution evidence. No execution API. | Approved schema and reconciliation evidence |
 | Q27 DC | Partial | A/C/D. [Balsem owns the P0 work](TEAM_WORKPLAN.md#q27--multi-user-access-and-manager-supervision--balsem-a-p0) including CRM delegation, reassignment, team supervision and multi-user isolation tests. Extend object checks to team, case, department and authorized global views. Define action and field restrictions, audit exports and AI, verify no self-grant or implicit IT finance rights. Managerial team enumeration currently depends on local IAM. | Role assignments, transfer rules and historical attribution |

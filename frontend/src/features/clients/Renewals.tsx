@@ -102,7 +102,7 @@ export function Renewals({party,canCreate=false,period}:{party?:string;canCreate
     filters.set('archive',String(period.archive));
     filters.set('mine',String(period.mine));
     if(period.search) filters.set('search',period.search);
-  }else for(const key of ['date_from','date_to','search']){
+  }else for(const key of ['date_from','date_to','search','due_only']){
     const value=params.get('ren_'+key);
     if(value) filters.set(key,value);
   }
@@ -118,7 +118,7 @@ export function Renewals({party,canCreate=false,period}:{party?:string;canCreate
   function apply(data?:FormData){
     const next=new URLSearchParams(params);
     next.delete('ren_page');
-    for(const key of ['date_from','date_to','search']){
+    for(const key of ['date_from','date_to','search','due_only']){
       const v=String(data?.get(key)??'').trim();
       if(v)next.set('ren_'+key,v);else next.delete('ren_'+key);
     }
@@ -136,13 +136,16 @@ export function Renewals({party,canCreate=false,period}:{party?:string;canCreate
         <label>Recherche<input name="search" maxLength={200} defaultValue={params.get('ren_search')??''} placeholder="Client, produit ou référence"/></label>
         <label>Échéance du<input name="date_from" type="date" defaultValue={params.get('ren_date_from')??''}/></label>
         <label>Au<input name="date_to" type="date" defaultValue={params.get('ren_date_to')??''}/></label>
+        <label>Suivi<select name="due_only" defaultValue={params.get('ren_due_only')??''}>
+          <option value="">Tous</option><option value="true">À renouveler ou en retard</option>
+        </select></label>
         <Button type="submit">Filtrer</Button><Button type="button" variant="text" onClick={()=>apply()}>Réinitialiser</Button>
       </form>
     </>}
     {query.isError?<StatePanel kind="error" title="Renouvellements indisponibles" retry={()=>page>1?go(1):void query.refetch()}>{query.error.message}</StatePanel>:
       !result?<p>Chargement…</p>:<>
         {!period && <p className="mb-4" aria-live="polite"><strong>Taux de renouvellement · {result.cohort.rate===null?'N/A':
-          result.cohort.rate.toLocaleString('fr-FR',{maximumFractionDigits:2})+' %'}</strong> · {result.cohort.renewed} renouvelé(s) sur {result.cohort.due} engagement(s) à échéance dans la sélection</p>}
+          result.cohort.rate.toLocaleString('fr-FR',{maximumFractionDigits:2})+' %'}</strong> · {result.cohort.renewed} renouvelé(s) sur {result.cohort.due} engagement(s) à échéance avant le filtre de suivi</p>}
         {!result.count && <p className="muted">Aucun engagement dans cette sélection.</p>}
         {result.results.map(row=><article key={row.id} className="card p-4 my-3 break-words">
           {!party && <Link className="text-link" to={'/clients/'+row.party_id+'?onglet=renewals'}>{row.party_name}</Link>}

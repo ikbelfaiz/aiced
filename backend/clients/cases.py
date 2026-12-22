@@ -1,5 +1,7 @@
 """Manual customer service registers and scoped Q04 aggregates."""
+from datetime import timedelta
 from uuid import UUID
+from django.db.models import Case, Value, When
 
 from django.db import transaction
 from django.db.models import Avg, Count, Exists, F, OuterRef, Q
@@ -35,6 +37,7 @@ FEEDBACK = ["very_satisfied","satisfied","neutral","unsatisfied"]
 
 
 class Filters(s.Serializer):
+    alert = s.ChoiceField(choices=["closed","overdue","escalate","watch","normal"], required=False)
     kind = s.ChoiceField(choices=list(PREFIX), required=False)
     party_id = s.UUIDField(required=False)
     priority = s.ChoiceField(choices=PRIORITIES, required=False)
@@ -257,14 +260,25 @@ class CasesView(APIView):
                         continue
                     match |= Q(kind=kind,pk=key)
             rows = rows.filter(match)
+        day = today()
+        rows = rows.annotate(alert_code=Case(
+            When(status__in=CLOSED, then=Value("closed")),
+            When(reminder__lt=day, then=Value("overdue")),
+            When(received__lt=day-timedelta(days=15), then=Value("escalate")),
+            When(received__lt=day-timedelta(days=7), then=Value("watch")),
+            default=Value("normal"),
+        ))
+        breakdown = rows.order_by().values("alert_code").annotate(total=Count("pk"))
+        by_alert = dict(breakdown.values_list("alert_code", "total"))
+        if "alert" in data:
+            rows = rows.filter(alert_code=data["alert"])
         paginator = ClientPagination()
         ordering = "reminder" if "reminder_from" in data else "-received"
         page = paginator.paginate_queryset(rows.select_related("party","origin","complaint").order_by(ordering,"id"),request)
         ids = visible(actor,True).filter(pk__in=[i.pk for i in page]).values_list("pk",flat=True)
         editable = set(ids)
-        day = today()
         response = paginator.get_paginated_response([present(i,day,i.pk in editable) for i in page])
-        response.data.update(metrics=metrics(rows),business_date=day,
+        response.data.update(metrics=metrics(rows),by_alert=by_alert,business_date=day,
                              organizations=list(organizations(actor,True).values("id","name")))
         return response
 

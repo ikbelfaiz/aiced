@@ -3,7 +3,7 @@ import { ScheduleFromRecord } from "../agenda/AppointmentEditor";
 import { ProfileQuality } from './ProfileQuality';
 import { SourceMappingPreview } from './SourceMappingPreview';
 import { SyntheticImport } from './SyntheticImport';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -17,7 +17,7 @@ import { Badge, Button, StatePanel } from "../../components/ui";
 import { DataEditor, type Field } from "../../components/DataEditor";
 import { workspaceApi, type Activity } from "../../lib/workspace-api";
 import { Renewals } from "./Renewals";
-import { VisitFields, VisitReport, visitPayload } from "../interactions/VisitReport";
+import { VisitFields, VisitReport, visitPayload, newRetryId } from "../interactions/VisitReport";
 import { useAuth } from "../auth/AuthProvider";
 import { request } from '../../lib/api';
 import { calendarDay, stageLabel, stages } from "../opportunities/stages";
@@ -83,6 +83,8 @@ function ClientWorkspacePage({ id }: { id: string }) {
     section: string;
     item?: Activity;
     sourceVisit?: Activity;
+    retryId?: string;
+    initialKind?: string;
     version?: number;
   } | null>(null);
   const [interactionPage, setInteractionPage] = useState(1),
@@ -94,6 +96,18 @@ function ClientWorkspacePage({ id }: { id: string }) {
     queryFn: ({ signal }) => workspaceApi.get(id, signal),
   });
   const permissions = detail.data?.permissions;
+  useEffect(() => {
+    const kind = params.get("nouvelle");
+    if (!permissions || tab !== "interactions" || selectedInteraction ||
+        !kind || !["call", "email", "visit"].includes(kind)) return;
+    const clean = new URLSearchParams(params);
+    clean.delete("nouvelle");
+    setParams(clean, { replace: true });
+    if (permissions.view_interactions && permissions.manage_interactions &&
+        auth.can("interactions.view") && auth.can("interactions.manage")) {
+      setEditor({ section: "interactions", initialKind: kind });
+    }
+  }, [auth, params, permissions, selectedInteraction, setParams, tab]);
   const interactions = useQuery({
     queryKey: ["interactions", auth.identity?.session.id, id, interactionPage, selectedInteraction],
     queryFn: ({ signal }) =>
@@ -129,6 +143,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
         "workspace",
         "interactions",
         "interaction-history",
+        "prospects",
         "opportunities",
         "opportunity-pipeline",
         "activity-pipeline",
@@ -215,7 +230,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
                   <VisitReport item={item} party={id} prospect={client.is_prospect} expanded={!!selectedInteraction}
                     org={client.organization_id} canPlan={client.permissions.manage_interactions}
                     onOpportunity={client.permissions.manage_opportunities && client.permissions.view_opportunities
-                      ? ()=>setEditor({section:"opportunities",sourceVisit:item}) : undefined}/>
+                      ? ()=>setEditor({section:"opportunities",sourceVisit:item,retryId:newRetryId()}) : undefined}/>
                 </>}
                 <p className="muted whitespace-pre-wrap">
                   {item.notes || "Aucune note"}
@@ -398,7 +413,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
       },
     ];
     initial = {
-      kind: editor.item?.kind ?? "call",
+      kind: editor.item?.kind ?? editor.initialKind ?? "call",
       subject: editor.item?.subject ?? "",
       occurred_at: localInput(
         editor.item?.occurred_at ?? new Date().toISOString(),
@@ -734,7 +749,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
           }
           fields={fields}
           description={editor.section === "opportunities"
-            ? "La concrétisation exige une preuve vérifiée. Utilisez « En attente de concrétisation » jusqu’au rapprochement. Le créateur est responsable par défaut."
+            ? (editor.sourceVisit ? "En cas de coupure, réessayez dans cette fenêtre. " : "") + "La concrétisation exige une preuve vérifiée. Utilisez « En attente de concrétisation » jusqu’au rapprochement. Le créateur est responsable par défaut."
             : undefined}
           initial={initial}
           close={() => setEditor(null)}
@@ -759,6 +774,7 @@ function ClientWorkspacePage({ id }: { id: string }) {
                 if (values.stage !== "lost" && values.stage) delete payload.loss_reason;
                 payload.due_date = values.due_date || null;
                 payload.currency = "TND";
+                if (editor.retryId) payload.retry_id = editor.retryId;
               }
               if (editor.item) payload.version = editor.item.version;
               await workspaceApi.saveActivity(

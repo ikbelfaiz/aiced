@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from audit.services import record
 from .contracts import OpportunityInput
-from .lifecycle import apply_change
+from .lifecycle import apply_change, previous_opportunity
 
 
 @transaction.atomic
@@ -36,8 +36,13 @@ def save_opportunity(actor, party_id, data, activity_id=None, request=None):
                 "Version interdite \u00e0 la cr\u00e9ation."
             )
         item = Opportunity(party=party, author=actor)
+    token = values.pop("retry_id", None)
     apply_change(item, values, actor)
-    item.save()
+    if token:
+        saved = previous_opportunity(item, token)
+        if saved:
+            return saved
+    item.save(force_insert=bool(token))
     record(
         "clients.opportunities_saved",
         actor=actor,

@@ -62,6 +62,8 @@ def children(item):
 
 def output(item,managed,progress=None):
     item.can_edit=item.organization_id in managed and item.status in ("planned","ongoing")
+    item.can_track = bool(settings.CAMPAIGN_MILESTONES and item.can_edit and item.parent_id
+                          and item.kind == "action" and item.status == "ongoing")
     item.progress={}
     if item.kind=="campaign" and item.status!="draft":
         item.progress=counts(children(item)) if progress is None else progress.get(item.pk,dict.fromkeys(STATES,0))
@@ -70,13 +72,26 @@ def output(item,managed,progress=None):
 
 def apply_plan(item, values, parent, actor):
     creating=item._state.adding
+    milestone=values.pop("milestone",None)
     transition=values.pop("transition",None)
     reason=values.pop("reason","")
     if item.status not in ("planned","ongoing"):
         raise ValidationError("Cette fiche est en lecture seule.")
     if parent and parent.status not in ("planned","ongoing"):
         raise ValidationError("La campagne n’est pas ouverte.")
-    if transition:
+    if milestone:
+        if not settings.CAMPAIGN_MILESTONES:
+            raise PermissionDenied()
+        if creating or transition or values or reason or item.kind != "action" or not parent:
+            raise ValidationError("Sélectionnez une action rattachée à une campagne.")
+        if item.status != "ongoing" or parent.status != "ongoing":
+            raise ValidationError("La campagne et l’action doivent être en cours.")
+        recorded = {entry["event"] for entry in item.history}
+        if milestone in recorded:
+            raise ValidationError("Cette étape est déjà enregistrée.")
+        if milestone == "response" and "contact" not in recorded:
+            raise ValidationError("Enregistrez d’abord le contact.")
+    elif transition:
         if creating or values:
             raise ValidationError("Enregistrez les modifications avant de changer le statut.")
         if transition=="start" and item.status!="planned":
@@ -103,7 +118,7 @@ def apply_plan(item, values, parent, actor):
             if item.targeting_notes:
                 raise ValidationError("Le ciblage est indisponible.")
     item.history.append(dict(at=timezone.now().isoformat(),actor=actor.username,status=item.status,
-        event=transition or ("create" if creating else "edit"),reason=reason))
+        event=milestone or transition or ("create" if creating else "edit"),reason=reason))
 
 
 class CampaignBase(APIView):

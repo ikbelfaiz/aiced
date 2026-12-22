@@ -8,6 +8,14 @@ import type { Activity, Visit } from '../../lib/workspace-api';
 import { NewFollowup } from '../prospects/FollowupTasks';
 import { useAuth } from '../auth/AuthProvider';
 
+// One opaque operation key per open form. Never persist report contents in the browser.
+export function newRetryId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+
 const fields = {
   place:'Lieu de la visite', objective:'Objectif de la visite', needs:'Besoins identifiés',
   products:'Produits abordés', result:'Résultat de la visite', opportunities:'Opportunités identifiées',
@@ -69,7 +77,7 @@ export function VisitReport({item,party,prospect,expanded,org,canPlan,onOpportun
   item:Activity;party:string;prospect:boolean;expanded:boolean;org:string;canPlan:boolean;onOpportunity?:()=>void;
 }){
   const auth=useAuth();
-  const [schedule,setSchedule]=useState(false);
+  const [schedule,setSchedule]=useState<string | null>(null);
   const navigate=useNavigate();
   const parent=useQuery({queryKey:['prospects',auth.identity?.session.id,party],
     enabled:prospect && auth.can('prospects.manage'), retry:false,
@@ -88,14 +96,14 @@ export function VisitReport({item,party,prospect,expanded,org,canPlan,onOpportun
   </details>
   {(canPlan || onOpportunity) && <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Actions après la visite">
     {onOpportunity && <Button variant="primary" onClick={onOpportunity}>Créer une opportunité depuis la visite</Button>}
-    {canPlan && <Button variant="secondary" onClick={()=>setSchedule(true)}>Planifier un appel de suivi</Button>}
+    {canPlan && <Button variant="secondary" onClick={()=>setSchedule(newRetryId())}>Planifier un appel de suivi</Button>}
   </div>}
-    {schedule && <DataEditor title="Planifier un appel de suivi" description="L’appel sera ajouté à votre agenda personnel en heure de Tunis."
+    {schedule && <DataEditor title="Planifier un appel de suivi" description="L’appel sera ajouté à votre agenda personnel en heure de Tunis. En cas de coupure, réessayez dans cette fenêtre."
       fields={[{name:'title',label:'Objet du suivi',required:true},{name:'date',label:'Date du suivi',type:'date',required:true},
         {name:'start_time',label:'Heure de début',type:'time',required:true},{name:'end_time',label:'Heure de fin',type:'time',required:true}]}
-      initial={{title:item.visit.next_action??item.visit.objective,date:item.visit.due??''}} close={()=>setSchedule(false)}
+      initial={{title:item.visit.next_action??item.visit.objective,date:item.visit.due??''}} close={()=>setSchedule(null)}
       save={async values=>{
-        await mutate('/api/agenda/',{...values,kind:'call',organization_id:org,party_id:party});
+        await mutate('/api/agenda/',{...values,kind:'call',organization_id:org,party_id:party,retry_id:schedule});
         navigate('/agenda?view=day&month='+values.date.slice(0,7)+'&day='+values.date);
       }}/>}
     {prospect && !parent.isError && parent.data?.can_edit &&

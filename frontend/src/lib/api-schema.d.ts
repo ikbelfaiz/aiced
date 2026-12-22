@@ -861,6 +861,7 @@ export interface components {
             business_date: string;
         };
         AgendaInput: {
+            retry_id?: string;
             /** Format: uuid */
             organization_id: string;
             title: string;
@@ -982,6 +983,7 @@ export interface components {
             name: string;
         };
         CampaignOutput: {
+            can_track?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -1195,6 +1197,7 @@ export interface components {
         };
         OpportunityStage: "identified" | "qualified" | "proposal" | "negotiation" | "pending" | "won" | "lost";
         OpportunityInput: {
+            retry_id?: string;
             stage?: components["schemas"]["OpportunityStage"];
             opportunity_type?: string;
             next_action?: string;
@@ -1352,6 +1355,7 @@ export interface components {
             notes?: string;
         };
         PatchedCampaignInput: {
+            milestone?: "contact" | "response";
             /**
              * Format: uuid
              * @description Organisation à la création uniquement ; immuable ensuite.

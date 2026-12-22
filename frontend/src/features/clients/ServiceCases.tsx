@@ -33,7 +33,7 @@ type Row=Snapshot & {
   history:(Snapshot & {at:string;actor:string;reason?:string})[];
 };
 type Metrics={responses:number;csat:number|null;response_rate:number|null;resolution_rate:number|null;realization_rate:number|null;mean_days:number|null;by_status:Record<string,number>;by_priority:Record<string,number>};
-type Results=Page<Row>&{metrics:Metrics;business_date:string;organizations:{id:string;name:string}[]};
+type Results=Page<Row>&{metrics:Metrics;by_alert?:Record<string,number>;business_date:string;organizations:{id:string;name:string}[]};
 type Period={from:string;to:string;mine:boolean;archive:boolean;search:string};
 const titles={create:'Nouveau dossier',edit:'Mettre à jour',feedback:'Saisir l’avis client',escalate:'Créer une réclamation liée'};
 type Editor={action:'create'}|{action:'edit'|'feedback'|'escalate';row:Row};
@@ -93,7 +93,7 @@ function Measures({metrics:m,kind}:{metrics:Metrics;kind:Kind}){
         <dd>{number(kind==='complaint'?m.resolution_rate:m.realization_rate)}</dd></div>
       <div><dt>Délai moyen de clôture</dt><dd>{number(m.mean_days,' j')}</dd></div>
       <div><dt>Satisfaction (CSAT)</dt><dd>{number(m.csat)}</dd></div>
-      <div><dt>Taux de réponse · {m.responses} avis</dt><dd>{number(m.response_rate)}</dd></div>
+      <div><dt>Dossiers avec avis · {m.responses} avis</dt><dd>{number(m.response_rate)}</dd></div>
     </dl>
     {Object.keys(m.by_status).length>0 && <div className="case-breakdown">
       <p><strong>Statut</strong> · {Object.entries(m.by_status).map(([k,v])=>statuses[k]+' '+v).join(' · ')}</p>
@@ -115,7 +115,7 @@ export default function ServiceCases({period}:{period?:Period}){
   const kind=tab==='request'||tab==='suggestion'?tab:'complaint';
   const page=period?agendaPage:Math.max(1,Number(params.get('page'))||1);
   const allowed=auth.can('clients.view')&&auth.can('interactions.view');
-  const filters=['search','status','priority','date_from','date_to'];
+  const filters=['search','status','priority','date_from','date_to','alert'];
   const query=useQuery({
     queryKey:['cases',auth.identity?.session.id,period||params.toString(),page],
     enabled:allowed,retry:false,refetchInterval:60000,
@@ -169,6 +169,14 @@ export default function ServiceCases({period}:{period?:Period}){
     {query.isError?<StatePanel kind="error" title="Dossiers indisponibles" retry={()=>page>1?go(1):void query.refetch()}>{query.error.message}</StatePanel>:
       !data?<p>Chargement des dossiers…</p>:<>
       {!period&&<>
+        {data.by_alert && <div role="group" aria-label="Alertes de suivi" className="flex flex-wrap gap-2">
+          {['','overdue','escalate','watch','normal','closed'].map(key=>{
+            const selected=(params.get('alert')||'')===key;
+            const count=key?data.by_alert![key]??0:Object.values(data.by_alert!).reduce((a,b)=>a+b,0);
+            return <Button key={key} aria-pressed={selected} variant={selected?'primary':'secondary'}
+              onClick={()=>update({alert:key})}>{alerts[key]??'Tous les dossiers'} ({count})</Button>;
+          })}
+        </div>}
         <Measures metrics={data.metrics} kind={kind}/>
         <div className="flex flex-wrap gap-3 items-center justify-between"><h2>{registers[kind]} ({data.count})</h2>
           {!!data.organizations.length&&<Button variant="primary" onClick={()=>edit({action:'create'})}>Nouveau dossier</Button>}

@@ -17,6 +17,20 @@ class AgendaTests(TestCase):
     def payload(self,**extra):
         return {'organization_id':str(self.org_a.pk),'title':'SYNTHETIC appointment','kind':'meeting','date':'2026-11-17','start_time':'10:00','end_time':'11:00',**extra}
 
+    def test_call_retry_is_scoped_and_does_not_overwrite(self):
+        from uuid import uuid4
+        self.login_as(self.reader)
+        data = dict(kind="call", party_id=str(self.own.pk), retry_id=str(uuid4()))
+        first = self.create(**data).json()
+        self.assertEqual(self.create(**data).json()["id"],first["id"])
+        self.assertEqual(self.create(**data,title="Changed").status_code,409)
+        url = "/api/agenda/"+first["id"]+"/"
+        self.assertEqual(self.client.patch(url,{"version":1,"retry_id":data["retry_id"]},format="json").status_code,400)
+        self.assertEqual(self.client.get("/api/agenda/?month=2026-11").json()["count"],1)
+        self.own.assigned_to=self.other_m
+        self.own.save()
+        self.assertEqual(self.create(**data).status_code,404)
+
     def test_link_scope_before_counts_and_completion(self):
         self.login_as(self.reader)
         for hidden in [self.same_org_hidden, self.other_org_hidden]:

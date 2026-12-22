@@ -38,6 +38,13 @@ test('Service client, retour client et réclamation liée',async({page})=>{
   await dialog.getByLabel('Date de réponse à la clôture').fill(day);
   await save();
   await expect(row).toContainText('Clôturée');
+  const query = new URL(page.url()).searchParams;
+  const cases = await (await page.request.get('/api/clients/cases/?kind=complaint&search='+
+    encodeURIComponent(query.get('search')!))).json();
+  expect(cases.by_alert).toEqual({closed:1});
+  await page.getByRole('group',{name:'Alertes de suivi'}).getByRole('button',{name:'Clôturée (1)'}).click();
+  await expect(page).toHaveURL(/alert=closed/);
+  await expect(row).toBeVisible();
   await row.getByRole('link',{name:/Demande initiale/}).click();
   await expect(row).toContainText('Neutre');
 });

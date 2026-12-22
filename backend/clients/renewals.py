@@ -22,6 +22,7 @@ from .workspace import accessible, check_version, validate
 
 
 class RenewalFilters(serializers.Serializer):
+    due_only = serializers.BooleanField(required=False)
     party_id = serializers.UUIDField(required=False)
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
@@ -180,6 +181,9 @@ class RenewalsView(APIView):
             if key in values:
                 rows = rows.filter(**{column:values[key]})
         measures = cohort(rows)
+        day = today()
+        if values.get("due_only"):
+            rows = rows.filter(outcome="", due__lte=day)
         for key,column in [("reminder_from","reminder__gte"),("reminder_to","reminder__lte")]:
             if key in values:
                 rows = rows.filter(**{column:values[key]})
@@ -189,7 +193,6 @@ class RenewalsView(APIView):
         paginator = ClientPagination()
         page = paginator.paginate_queryset(rows.select_related("party","account","operational").order_by(order,"id"),request)
         editable = set(client_queryset(actor,"clients.update_crm").filter(pk__in=[i.party_id for i in page]).values_list("pk",flat=True))
-        day = today()
         response = paginator.get_paginated_response([output(i,day,i.party_id in editable) for i in page])
         response.data.update(cohort=measures,business_date=day.isoformat())
         return response

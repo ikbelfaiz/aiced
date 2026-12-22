@@ -22,8 +22,8 @@ export function InteractionHistory() {
   const auth=useAuth();
   const [params,setParams]=useSearchParams();
   const appliedSearch=params.get('search')??'';
-  const [draft,setDraft]=useState(appliedSearch);
-  useEffect(()=>setDraft(appliedSearch),[appliedSearch]);
+  const [draft,setDraft]=useState<string | null>(null);
+  useEffect(()=>setDraft(null),[appliedSearch]);
   const allowed=auth.can('clients.view')&&auth.can('interactions.view');
   const page=Math.max(1,Number(params.get('page'))||1);
   const size=Number(params.get('page_size'))||8;
@@ -49,9 +49,9 @@ export function InteractionHistory() {
       <div className="commercial-totals">{[{label:'Interactions enregistrées',value:report.data?.interactions?.total},{label:'Appels',value:report.data?.interactions?.by_kind.call},{label:'Emails',value:report.data?.interactions?.by_kind.email},{label:'Rendez-vous et visites',value:report.data?.interactions?((report.data.interactions.by_kind.meeting??0)+(report.data.interactions.by_kind.visit??0)):undefined}].map(item=><article className="commercial-total" key={item.label}><p>{item.label}</p><strong>{report.isError||item.value===undefined?'—':item.value}</strong></article>)}</div>
     </section>
     <section className="client-filters history-filters" aria-label="Filtres des interactions">
-      <form onSubmit={e=>{e.preventDefault();filter('search',draft);}} className="history-search">
+      <form onSubmit={e=>{e.preventDefault();filter('search',draft ?? appliedSearch);setDraft(null);}} className="history-search">
         <label className="sr-only" htmlFor="history-search">Rechercher par client, objet ou compte rendu</label>
-        <div><div className="pipeline-search-input"><Search size={16}/><input id="history-search" placeholder="Rechercher par client, objet ou compte rendu…" value={draft} maxLength={200} onChange={e=>setDraft(e.target.value)}/></div><Button type="submit">Rechercher</Button></div>
+        <div><div className="pipeline-search-input"><Search size={16}/><input id="history-search" placeholder="Rechercher par client, objet ou compte rendu…" value={draft ?? appliedSearch} maxLength={200} onChange={e=>setDraft(e.target.value)}/></div><Button type="submit">Rechercher</Button></div>
       </form>
       <CommercialFilters defaults={{ kind:'', date_from:'', date_to:'' }}>
       <div className="history-filter-fields">

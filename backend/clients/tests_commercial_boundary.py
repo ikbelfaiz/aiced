@@ -3,6 +3,7 @@
 from unittest.mock import patch
 from dataclasses import replace
 from decimal import Decimal
+from datetime import timedelta, timezone as utc
 from django.utils import timezone
 from django.test import TestCase
 from django.http import Http404
@@ -27,6 +28,21 @@ class CommercialBoundaryTests(SecurityFixtures, TestCase):
         RoleAssignment.objects.create(
             membership=cls.reader_m, role=commercial, scope="assigned"
         )
+
+    def test_opportunity_retry_preserves_version_and_audit(self):
+        from uuid import uuid4
+        from core.create_retry import RetryConflict
+        data = dict(title="Synthetic", amount="12.5", retry_id=str(uuid4()))
+        first = save_opportunity(self.reader,self.own.pk,data)
+        again = save_opportunity(self.reader,self.own.pk,data)
+        self.assertEqual((again.pk,again.version),(first.pk,1))
+        self.assertEqual(AuditEvent.objects.filter(target_id=first.pk,action="clients.opportunities_saved").count(),1)
+        with self.assertRaises(RetryConflict):
+            save_opportunity(self.reader,self.own.pk,dict(data,title="Changed"))
+        with self.assertRaises(ValidationError):
+            save_opportunity(self.reader,self.own.pk,dict(data,version=1),first.pk)
+        with self.assertRaises(Http404):
+            save_opportunity(self.reader,self.other_org_hidden.pk,data)
 
     def test_local_dispatch_preserves_decimal_version_and_audit(self):
         item = save_activity(
@@ -104,6 +120,10 @@ class CommercialBoundaryTests(SecurityFixtures, TestCase):
         first.save()
         first.refresh_from_db()
         self.assertFalse(apply_verified_completion(first, receipt, self.reader))
+        equivalent = receipt.effective_at.astimezone(utc(timedelta(hours=1)))
+        self.assertFalse(apply_verified_completion(first, replace(receipt,effective_at=equivalent), self.reader))
+        with self.assertRaises(ValidationError):
+            apply_verified_completion(first, replace(receipt,effective_at=receipt.effective_at-timedelta(microseconds=1)), self.reader)
         self.assertEqual((first.status, first.amount, first.actual_amount), ("won", Decimal("123.456"), Decimal("99.999")))
         self.assertEqual(second.status, "open")
         self.assertEqual(len(first.transitions), 2)

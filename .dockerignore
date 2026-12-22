@@ -4,6 +4,8 @@
 .venv
 .vite
 references
+docs/AICED
+docs/Compléments_de_données
 **/node_modules
 **/dist
 **/__pycache__

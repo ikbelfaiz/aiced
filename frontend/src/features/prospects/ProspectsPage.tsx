@@ -46,8 +46,8 @@ const assessmentFields: Field[] = [
     {value: "", label: "Sélectionner"}, {value: "yes", label: "Oui"}, {value: "no", label: "Non"},
   ] },
   { name: "need", label: "Besoin financier ou produit recherché", required: true, maxLength: 500 },
-  { name: "capacity", label: "Capacité financière estimée", required: true },
-  { name: "authority", label: "Pouvoir de décision", required: true },
+  { name: "capacity", label: "Capacité financière estimée", required: true, maxLength: 160 },
+  { name: "authority", label: "Pouvoir de décision", required: true, maxLength: 160 },
   { name: "status", label: "Résultat de l’évaluation", required: true, options: [
     { value: "", label: "Sélectionner" },
     ...statuses.filter(s => ["contacted", "qualified", "abandoned", "disqualified"].includes(s.value)),
@@ -275,6 +275,13 @@ export function ProspectsPage() {
                           <Button variant="text" onClick={() => setHistory(row)}>Historique</Button>
                         </>
                       )}
+                      {auth.can("interactions.view") && auth.can("interactions.manage") &&
+                        Object.entries({ call: "Appel", email: "E-mail", visit: "Visite" }).map(([kind, label]) => (
+                          <Link key={kind} className="text-link"
+                            to={`/clients/${row.id}?onglet=interactions&nouvelle=${kind}`}>
+                            {label}
+                          </Link>
+                        ))}
                       {auth.can("opportunities.view") && <Link
                         className="text-link"
                         to={`/clients/${row.id}?onglet=opportunities`}
@@ -316,7 +323,7 @@ export function ProspectsPage() {
       {qualifying && (
         <DataEditor
           title={`Qualifier · ${qualifying.display_name}`}
-          description="Évaluation commerciale uniquement, sans validation KYC ni conseil en investissement. Pour qualifier, précisez la prochaine action et sa date."
+          description="Un prospect qualifié a fait l’objet d’une évaluation commerciale avec une prochaine action datée. Ce statut ne vaut ni validation KYC ni conseil en investissement."
           fields={assessmentFields}
           initial={{ next_action: qualifying.next_action, next_action_date: qualifying.next_action_date ?? "" }}
           close={() => setQualifying(null)}
@@ -335,7 +342,9 @@ export function ProspectsPage() {
       {editing && (
         <DataEditor
           title="Modifier le prospect"
-          description="Utilisez Qualifier pour enregistrer une évaluation. Le statut Converti est commercial et ne crée aucun client ni compte dans CARTHAGO."
+          description={editing.status === "qualified"
+            ? "Le statut Converti clôture les relances de conversion liées. La fiche reste dans les prospects. Aucun client ni compte CARTHAGO n’est créé."
+            : "Utilisez Qualifier pour enregistrer une évaluation commerciale avant la conversion."}
           fields={[{ name: "status", label: "Statut", options: editableStatuses(editing.status) }, ...contactFields]}
           initial={{
             source: editing.source,

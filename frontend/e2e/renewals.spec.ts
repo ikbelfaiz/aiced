@@ -53,6 +53,13 @@ test('Explicit commitments, independent reminders, final outcomes and cohort rat
   await section.getByText('Filtrer',{exact:true}).click();
   await expect(section).toContainText('50 %');
   await expect(section.getByRole('article')).toHaveCount(2);
+  await section.getByRole('combobox',{name:'Suivi',exact:true}).selectOption('true');
+  await section.getByText('Filtrer',{exact:true}).click();
+  await expect(section).toContainText('Aucun engagement');
+  await expect(section).toContainText('50 %');
+  const filtered=await (await page.request.get('/api/clients/renewals/?due_only=true&search='+encodeURIComponent(name))).json();
+  expect(filtered.count).toBe(0);
+  expect(filtered.cohort).toMatchObject({due:2,renewed:1});
   await page.setViewportSize({width:390,height:844});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

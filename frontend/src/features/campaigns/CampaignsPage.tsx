@@ -11,7 +11,9 @@ const states={planned:'Planifiée',ongoing:'En cours',completed:'Terminée',canc
 const categories:Record<string,string>={call:'Appel',email:'E-mail',visit:'Visite',followup:'Relance',proposal:'Proposition commerciale',renewal:'Renouvellement'};
 const campaigns=['Acquisition','Réactivation','Fidélisation','Développement commercial','Renouvellement','Satisfaction'];
 const commands={start:'Démarrer',complete:'Terminer',cancel:'Annuler'};
-const events:Record<string,string>={create:'Création',edit:'Modification',start:'Démarrage',complete:'Clôture',cancel:'Annulation'};
+const milestones={contact:"Enregistrer le contact",response:"Enregistrer la réponse"};
+type Milestone=keyof typeof milestones;
+const events:Record<string,string>={contact:"Contact enregistré",response:"Réponse enregistrée",create:'Création',edit:'Modification',start:'Démarrage',complete:'Clôture',cancel:'Annulation'};
 type State=keyof typeof states;
 type Transition=keyof typeof commands;
 type Totals=Record<State,number>;
@@ -19,21 +21,21 @@ type Plan={
   id:string; organization_id:string; kind:'campaign'|'action'; parent_id:string|null;
   name:string; description:string; objective:string; category:string; owner:string;
   targeting_notes:string; planned_start:string|null; planned_end:string|null;
-  status:State|'draft'; version:number; can_edit:boolean; progress:Totals;
+  status:State|'draft'; version:number; can_edit:boolean; can_track?:boolean; progress:Totals;
   history:{event:string;actor:string;at:string;reason:string}[];
 };
-type Editor={item?:Plan;transition?:Transition;parent?:Plan;action:boolean};
+type Editor={milestone?:Milestone;item?:Plan;transition?:Transition;parent?:Plan;action:boolean};
 type Context={organizations:{id:string;name:string}[];business_timezone:string};
 const date=(value:string|null)=>value?value.split('-').reverse().join('/'):'Non renseignée';
 const api='/api/campaigns/';
 
 function PlanDialog({editor,context,close}:{editor:Editor;context:Context;close:()=>void}){
   const cache=useQueryClient();
-  const {item,transition,parent,action}=editor;
+  const {item,transition,parent,action,milestone}=editor;
   const fields:Field[]=[];
   if(transition){
     if(transition!=='start') fields.push({name:'reason',label:transition==='cancel'?'Motif d’annulation':'Bilan',type:'textarea',maxLength:500,required:transition==='cancel'});
-  }else{
+  }else if(!milestone){
     if(!item&&!parent) fields.push({name:'organization_id',label:'Organisation',required:true,
       options:context.organizations.map(o=>({value:o.id,label:o.name}))});
     fields.push({name:'name',label:action?'Nom de l’action':'Nom de la campagne',required:true},
@@ -45,9 +47,9 @@ function PlanDialog({editor,context,close}:{editor:Editor;context:Context;close:
       {name:'planned_end',label:action?'Échéance':'Fin prévue',type:'date',required:true});
     if(!action) fields.push({name:'targeting_notes',label:'Notes de ciblage (sans destinataires)',type:'textarea',maxLength:2000});
   }
-  const title=transition?commands[transition]+' · '+item?.name:item?'Modifier '+item.name:action?'Nouvelle action':'Nouvelle campagne';
+  const title=milestone?milestones[milestone]+' · '+item?.name:transition?commands[transition]+' · '+item?.name:item?'Modifier '+item.name:action?'Nouvelle action':'Nouvelle campagne';
   return <DataEditor title={title} fields={fields} close={close}
-    description={transition?'Le changement de statut est interne. Aucun message ni aucune transaction ne sera envoyé.':
+    description={milestone?'Confirmez que '+(milestone==='contact'?'le contact a eu lieu':'vous avez reçu une réponse')+'. Cette étape sera datée dans l’historique. Aucun envoi ni aucune conversion.':transition?'Le changement de statut est interne. Aucun message ni aucune transaction ne sera envoyé.':
       parent?'Campagne · '+parent.name:action?'Tâche personnelle. La réalisation d’un échange se consigne dans Interactions.':
       'Catégories suggérées · '+campaigns.join(', ')+'. Vous pouvez saisir une autre catégorie.'}
     initial={{name:item?.name??'',category:item?.category||(action?'call':''),objective:item?.objective??'',
@@ -56,6 +58,7 @@ function PlanDialog({editor,context,close}:{editor:Editor;context:Context;close:
     save={async values=>{
       const data:Record<string,unknown>={...values};
       if(!data.reason) delete data.reason;
+      if(milestone) data.milestone=milestone;
       if(transition) data.transition=transition;
       if(item) data.version=item.version;
       else {
@@ -156,7 +159,13 @@ export function CampaignsPage({actions=false}:{actions?:boolean}){
             {item.can_edit&&<Button variant="text" onClick={()=>setEditor({parent:item,action:true})}>Ajouter une action</Button>}
           </>}
           {item.parent_id&&!linked&&<Link className="text-link" to={'/actions?campagne='+item.parent_id}>Actions de la campagne</Link>}
+          {item.parent_id && item.history.some(h=>h.event==='contact') &&
+            <p>{item.history.some(h=>h.event==='response')?'Réponse enregistrée':'Contact enregistré · aucune réponse consignée'}</p>}
           {item.can_edit&&<div className="flex flex-wrap gap-2 mt-3">
+            {item.can_track && !item.history.some(h=>h.event==='response') &&
+              (item.history.some(h=>h.event==='contact')
+                ? <Button onClick={()=>setEditor({item,action:true,milestone:'response'})}>{milestones.response}</Button>
+                : <Button onClick={()=>setEditor({item,action:true,milestone:'contact'})}>{milestones.contact}</Button>)}
             {([item.status==='planned'?'start':'complete','cancel'] as Transition[]).map(t=>
               <Button key={t} onClick={()=>setEditor({item,transition:t,action:actions})}>{commands[t]}</Button>)}
           </div>}

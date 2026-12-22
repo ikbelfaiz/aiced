@@ -14,12 +14,14 @@ This is the shared implementation baseline distilled from AMEN Invest's feedback
 
 ## Source inventory (do not commit confidential source records)
 
+Ikbel confirmed this set is complete as of 2026-12-22 (D-012). AICED.docx §2 contains the client answers. The two supplementary folders contain identical copies. Later templates mentioned by the client do not block development after the D-011 checks.
+
 1. AICED.docx — navigation, feedback and business definitions.
-2. Tableau de bord collaborateur.webp and Tableau de bord Direction.webp — role-specific home dashboards.
+2. Tableau de bord collaborateur.png and Tableau de bord Direction.png — role-specific home dashboards.
 3. Scoring LABFT-AICED.docx — AML/CFT scoring and functional requirements.
 4. Moteur de scoring AICED.xlsx — 7-criterion weighted scoring model.
 5. dashboard_labft_aiced.html — compliance dashboard mockup; hardcoded demo data, not production logic.
-6. Code_Generated_Image.webp — consolidated risk visualizations, simulated data.
+6. Code_Generated_Image.png — consolidated risk visualizations, simulated data.
 7. Segmentation clients.docx — customer segmentation mockups (four images).
 8. Outil_pilotage_relation_client_intermediaire_bourse.xlsx — complaints, requests and suggestions, including operational records; do not copy identifiable records into source, tests, public demos or agent prompts.
 
@@ -85,7 +87,7 @@ Centralize scheduled appointments, visits, calls, follow-ups, KYC reviews, compl
 Structured report: linked client/prospect, agent, date/place, objective, summary, identified needs, products discussed, outcome, opportunities, next action/owner/due date, optional attachments. Agenda prefill; permit unscheduled visits. Completed visits only count; no-show/cancel excluded. Saving links source history, completes agenda event and optionally creates follow-up or opportunity. Record modifications; not a substitute for compliance documents.
 
 ### Q13 — Actions and campaigns (DC, official template/types awaited)
-Action = task, interaction = actual communication, campaign = coordinated group of actions. Actions: call, email, visit, follow-up, commercial proposal, renewal. Campaigns: acquisition, reactivation, loyalty, commercial development, renewal, satisfaction; configurable categories. Statuses Planifiée, En cours, Terminée, Annulée (no drafts). Select audience from segmentation, deduplicate members, assign actions/owners, objectives and dates, monitor contact/response/conversion, retain history and respect communication preferences. No automatic bulk sending or financial execution in initial scope. Separate attribution from ordinary reactivation.
+Action = task, interaction = actual communication, campaign = coordinated group of actions. Actions: call, email, visit, follow-up, commercial proposal, renewal. Campaigns: acquisition, reactivation, loyalty, commercial development, renewal, satisfaction; configurable categories. Statuses Planifiée, En cours, Terminée, Annulée (no drafts). Select audience from segmentation, deduplicate members, assign actions/owners, objectives and dates, monitor contact/response/conversion, retain history and respect communication preferences. No automatic bulk sending or financial execution in initial scope. Separate attribution from ordinary reactivation. See [P05](TEAM_PROPOSALS.md) for the optional development experiment on action history. Its milestones alone establish neither recipient eligibility nor conversion.
 
 ## 4. Segmentation and commercial intelligence
 
@@ -185,8 +187,18 @@ Central configurable approval workflow with conditions, thresholds, approvers, i
 
 ## 10. Remaining validation items
 
+[D-010](DECISIONS.md) applies across both domains. Under D-011 first check AMEN Invest answers and proposals, including AICED.docx §2 and relevant supplements. Record sources and findings per item in the [register](TEAM_PROPOSALS.md). Ask Ikbel for missing sources. Reserve team choices for verified gaps. Optional templates can be reconciled later. Record origin, scope, test and remaining activation conditions for each choice. SR and DC take precedence. PV and PD retain their existing restrictions.
+
 Q18–Q20, Q22–Q23 require compliance approval; Q29 requires explicit design confirmation and internal policy validation. Client profile template, internal information note, official visit report, revenue source/entry template, management DED KPI definitions, campaign/action template, actual brokerage cutoffs and commercial-potential rubric may be supplied/validated later. Resolve source schemas, access/role assignment, eligible transaction types/details (including passive dividends), historical availability and retention cohort implications. Do not assume any demo threshold, score, customer count, case content or objective is real.
+
+[D-014](DECISIONS.md) records the B16 implementation boundaries for Q04, Q06, Q13 and §§4, 6. The [team register](TEAM_PROPOSALS.md) identifies the source findings and development choices. Existing formulas, authorization and publication requirements still apply.
+
+[D-015](DECISIONS.md) documents development behavior for Q09, Q12 and §6. The [B17 contract](API_CONTRACTS.md) covers optional retries and offline review. Existing production evidence, import approval and authorization rules remain unchanged.
 
 ## Change process
 
 Use Git. Track decisions by ID, date, rationale, author/reviewer, source, status and impact. Changes to confirmed business logic require an explicit team decision and a corresponding update to this requirements file and any implementation/status docs and tests. Do not create conflicting copies or treat chat memory as a replacement for repository documentation.
+
+### B18 · Development trace only
+
+[D-016](DECISIONS.md) links §1, §6 and Q13 to team proposals P10, P06 and P05. AMEN Invest names Assistant IA. The local guide, simulated ledger and preview mechanics are team choices. No confirmed production rule changes.

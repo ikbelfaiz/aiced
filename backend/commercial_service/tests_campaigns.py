@@ -29,6 +29,59 @@ class CampaignPolicyTests(SimpleTestCase):
             with self.assertRaises(ValidationError):
                 apply_plan(task,{"name":"Test"},parent,actor)
 
+    @override_settings(CAMPAIGN_MILESTONES=False)
+    def test_campaign_milestones_are_scoped_ordered_and_opt_in(self):
+        from types import SimpleNamespace
+        from rest_framework.exceptions import ValidationError
+        from commercial_store.models import CampaignDraft
+        from .campaigns import apply_plan
+        actor = SimpleNamespace(username="synthetic")
+        parent = CampaignDraft(kind="campaign", status="ongoing")
+        task = CampaignDraft(kind="action", status="ongoing", parent=parent)
+        task._state.adding = False
+        with self.assertRaises(PermissionDenied):
+            apply_plan(task, {"milestone": "contact"}, parent, actor)
+        self.assertFalse(CampaignInput(data={"milestone": "won"}, partial=True).is_valid())
+        with self.settings(CAMPAIGN_MILESTONES=True):
+            for target, linked, values in [
+                (task, None, {"milestone": "contact"}),
+                (parent, None, {"milestone": "contact"}),
+                (task, parent, {"milestone": "response"}),
+                (task, parent, {"milestone": "contact", "transition": "complete"}),
+                (task, parent, {"milestone": "contact", "name": "x"}),
+            ]:
+                with self.assertRaises(ValidationError):
+                    apply_plan(target, values, linked, actor)
+            for field in ("contact", "response"):
+                apply_plan(task, {"milestone": field}, parent, actor)
+                with self.assertRaises(ValidationError):
+                    apply_plan(task, {"milestone": field}, parent, actor)
+            self.assertEqual(task.status, "ongoing")
+            self.assertEqual([h["event"] for h in task.history], ["contact", "response"])
+            self.assertTrue(all(h["actor"] == actor.username and h["at"] for h in task.history))
+
+    @override_settings(CAMPAIGN_MILESTONES=True)
+    def test_tracking_requires_write_scope_and_open_linked_action(self):
+        from types import SimpleNamespace
+        from rest_framework.exceptions import ValidationError
+        from commercial_store.models import ActorRef, CampaignDraft
+        from .campaigns import apply_plan, output
+        org = uuid4()
+        actor = SimpleNamespace(username="synthetic")
+        parent = CampaignDraft(status="ongoing")
+        task = CampaignDraft(kind="action", status="ongoing", parent=parent,
+                             organization_id=org, creator=ActorRef(pk=uuid4(), username=actor.username))
+        task._state.adding = False
+        self.assertFalse(output(task, {uuid4()})["can_track"])
+        self.assertTrue(output(task, {org})["can_track"])
+        with self.settings(CAMPAIGN_MILESTONES=False):
+            self.assertFalse(output(task, {org})["can_track"])
+        for task.status, parent.status in [("planned", "ongoing"), ("completed", "ongoing"),
+                                           ("ongoing", "cancelled"), ("ongoing", "planned")]:
+            with self.assertRaises(ValidationError):
+                apply_plan(task, {"milestone": "contact"}, parent, actor)
+        self.assertEqual(task.history, [])
+
     def data(self):
         a,b=map(str,[uuid4(),uuid4()]);member=str(uuid4())
         return a,b,{'organizations':[{'id':a,'name':'SYNTHETIC A'},{'id':b,'name':'SYNTHETIC B'}],

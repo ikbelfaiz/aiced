@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema, PolymorphicProxySerializer, OpenApiParameter
 from core.serializers import StrictSerializer
+from core.create_retry import create_id, previous_create
 from iam_consumer.compat import Organization
 from identity.policies import organization_ids,require
 from identity.coordination import admit
@@ -47,6 +48,7 @@ def items(actor,write=False,archive=False):
 
 
 class AgendaInput(StrictSerializer):
+    retry_id=serializers.UUIDField(required=False, write_only=True)
     organization_id=serializers.UUIDField()
     title=serializers.CharField(max_length=160)
     kind=serializers.ChoiceField(choices=[*Interaction._meta.get_field('kind').choices,('internal','Réunion interne')])
@@ -183,6 +185,8 @@ def schedule(actor, org, values, current=None):
 @transaction.atomic
 def save_appointment(request,appointment_id=None):
     actor=request.user
+    if appointment_id and "retry_id" in request.data:
+        raise serializers.ValidationError("Identifiant de reprise réservé à la création.")
     if appointment_id:
         candidate=get_object_or_404(items(actor,True,None),pk=appointment_id)
         org=candidate.organization_id
@@ -215,6 +219,13 @@ def save_appointment(request,appointment_id=None):
     else:
         values=dict(schema.validated_data)
         if 'version' in values:raise serializers.ValidationError('Version interdite à la création.')
+        token = values.pop("retry_id", None)
+        if token:
+            key = create_id("agenda", actor.pk, org, token)
+            saved = previous_create(items(actor, True, None), key, {"party_id":None, "notes":"", **values})
+            if saved:
+                return saved
+            values["id"] = key
         schedule(actor,org,values)
         item=Appointment.objects.create(owner=actor,**values)
     if record('clients.appointments_saved',actor=actor,organization_id=org,target_id=item.pk,request=request) is None:raise RuntimeError('Required appointment audit missing')

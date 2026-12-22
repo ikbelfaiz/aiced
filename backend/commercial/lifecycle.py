@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 from types import SimpleNamespace
 from .followups import change_task, close_linked
+from core.create_retry import create_id, previous_create
 from zoneinfo import ZoneInfo
 from django.utils import timezone
 from rest_framework import serializers
@@ -43,6 +44,15 @@ def apply_verified_completion(item, evidence: VerifiedCompletion, actor):
     if item.status == "won" and (item.completion_reference, item.closed_on, item.actual_amount) == (
         evidence.reference, closed, amount
     ):
+        # A calendar day alone cannot identify the original completion instant.
+        recorded = next((entry.get("effective_at") for entry in reversed(item.transitions or [])
+                         if entry.get("stage") == "won"), None)
+        try:
+            original = datetime.fromisoformat(recorded)
+        except (TypeError, ValueError):
+            original = None
+        if original is None or original != evidence.effective_at:
+            raise ValidationError("Date de réalisation contradictoire ou non vérifiable.")
         return False
     if item.status != "open" or item.completion_reference:
         raise ValidationError("Résultat incompatible avec la preuve. Vérification requise.")
@@ -56,6 +66,15 @@ def apply_verified_completion(item, evidence: VerifiedCompletion, actor):
     close_linked(item, actor, "opportunity", "Opportunité concrétisée")
     item.version += 1
     return True
+
+
+def previous_opportunity(item, token):
+    """Call after normalizing the create payload, inside the party lock."""
+    item.pk = create_id("opportunity", item.author_id, item.party_id, token)
+    rows = type(item).objects.filter(party_id=item.party_id, author_id=item.author_id)
+    fields = ("title", "notes", "amount", "currency", "due_date", "stage", "status",
+              "opportunity_type", "next_action", "loss_reason")
+    return previous_create(rows, item.pk, {field:getattr(item, field) for field in fields})
 
 
 def apply_change(item, values, actor):

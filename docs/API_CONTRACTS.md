@@ -1,5 +1,19 @@
 # Cross-domain contracts
 
+## B17 · Retrying a post-visit creation and staging synthetic reviews
+
+- The existing Agenda and opportunity creation endpoints accept an optional `retry_id` UUID. Generate one random UUID per form, preserve it on an uncertain submission and omit it on edits. No new grant or migration. Authorization is checked again before lookup. The operation is scoped to actor, destination and record type. Matching normalized creation fields on the unchanged version return the original ID and 201 without another audit event. A mismatch or later revision returns 409. The dialog keeps the key in memory. After closing it or refreshing the page, inspect existing work before starting another creation. The key conveys no proof of a visit or a financial outcome.
+- C2 replay compares the recorded completion instant as well as party, opportunity, reference, Tunis date and amount. Equivalent offsets are accepted. A conflicting or unavailable instant requires review. There is still no public completion input.
+- C3 synthetic examples are executable in `clients.tests_cases` (two cases, one valid positive, CSAT 100%, case coverage 50%), `clients.tests_renewals` (one renewal among two due, 50%) and `clients.tests_visits` (one completed visit, one absence and one cancellation count once). Use underlying counts, scope and period.
+- From `backend/`, run `python -m clients.case_review synthetic.xlsx --registre-local ../.local/review.sqlite3` in the project environment. Use a separate ledger for each synthetic source and organization. The optional SQLite transaction stores fingerprints, positions and decisions, never workbook field values. Identical bytes replay the original dated review. A changed file is checked against the first valid row for each register and reference. New valid rows in a mixed batch become comparison baselines only. Changed rows require review, missing rows do not delete history. Treat the ledger as private. It is not a publication store. No command writes to CRM or CARTHAGO.
+
+## B16 · Register review, worklists and C5
+
+- Client cases accept `alert` with `normal`, `watch`, `escalate`, `overdue` or `closed`. The `by_alert` object counts visible cases after other filters and before alert selection and pagination. Missing buckets are empty. The existing metrics and count include the alert filter. Feedback coverage has no invitation denominator.
+- Client renewals accept `due_only=true`. The worklist includes open commitments due today or earlier in Tunis. The Q06 cohort still includes completed and future commitments within the selected period.
+- From `backend/`, run `python -m clients.case_review path/to/synthetic.xlsx` with the project dependencies. This local Excel check reads the three named sheets and row 12 headers. Output contains sheet names, line numbers, counts and validation findings. Exit 0 means no detected issues, 1 means rows require review, 2 means the workbook could not be processed. The preview limits are 32 MiB expanded and 50,000 data rows per register. It does not reconcile identities, validate every field, stage or publish records. No source workbook belongs in Git.
+- From `backend/`, run `python -m commercial.audience --revoquer` for the synthetic C5 example. The same stable party may appear twice. Missing preferences, explicit refusal, lost scope and ineligibility exclude the party. A failed lookup aborts the review. The live producer must provide a scoped versioned selection. Commercial must recheck scope, current eligibility and channel permission on the server. No public API or live audience created.
+
 ## B09 · Customer service · local review
 
 Client owns `GET/POST /api/clients/cases/` and versioned `PATCH /api/clients/cases/{case_id}/`. The three kinds are `complaint`, `request` and `suggestion`. A request PATCH with version, escalate (reason) and category creates one linked complaint (201). Fetch the request again for its new version. Feedback is a separate versioned PATCH. No implicit source writes.
@@ -14,6 +28,8 @@ The existing `/api/campaigns/` collection defaults to the current creator’s ca
 POST creates a planned record. An action accepts category `call`, `email`, `visit`, `followup`, `proposal` or `renewal`, an objective and a planned_end date. A campaign accepts a text category. For example, a standalone synthetic action uses the authorized organization UUID from context with `{"kind":"action","category":"call","objective":"Test","name":"Exemple","planned_end":"2030-01-01"}`. Add parent_id only at creation and only for an accessible campaign in that organization.
 
 PATCH `/api/campaigns/{id}/` with the current version and either edits or a transition. Use `start`, `complete` or `cancel`. Cancellation requires reason. Completed or cancelled items are read-only. Closing a campaign requires closing outstanding actions first. Starting a task in a campaign requires an ongoing campaign. Actions are tasks only. No interaction or financial event is generated.
+
+P05 is disabled by default. Only enable AICED_CAMPAIGN_MILESTONES=1 in isolated synthetic development. The server supplies can_track for eligible editable actions. PATCH the linked action with its current version and only `milestone` (`contact`, then `response`). Both plans must be ongoing. Each milestone is recorded once in history with actor and server time. It changes neither status nor progress counts. No recipient or message content is accepted. C3 consumers must not count these entries as completed tasks.
 
 The existing signed audit identifier `commercial.campaign_draft_saved` remains for IAM compatibility. Status history records the actual transition. C5 has no live selection or communication-preference feed. Do not infer eligible customers, sends or conversion from task counts.
 
@@ -94,3 +110,9 @@ The existing prospect PATCH requires the current version. Transition to `qualifi
 2. Agree synthetic success, empty, missing-history and denied examples. The producer tests the response and the consumer tests the same examples. Never use a fixture fallback in production.
 3. Use Africa/Tunis reporting dates and distinguish event time, as-of date and freshness. Preserve exact decimal amounts and currency. Separate zero, unavailable and denied responses without revealing unauthorized counts.
 4. Add optional fields compatibly. For breaking changes, support the old consumer until the new version is tested and deployed. Verify integration under the actual service configuration before claiming delivery.
+
+### B18 · Local development only
+
+No network contract changes. From backend, after reviewing a synthetic staging report, run `python -m clients.case_publication synthetic.xlsx --registre-local demo.sqlite3 --lot <reviewed-sha256>`. Use one trusted test ledger per synthetic organization and source. The lot argument confirms the snapshot for rehearsal only. No reviewer authentication. The simulation checks rows against the ledger and stores fingerprints and counts atomically. Omission preserves prior rows. Replays return the original counts.
+
+C5 callers provide trusted in-memory previews and fresh server-side checks bound to the actor, organization, campaign and channel. Rechecks only shrink the set. A reduced set retains needs_review until a fresh selection is reviewed. No send operation exists. The development route /assistant-ia uses existing client access and destination grants.

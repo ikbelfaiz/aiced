@@ -79,6 +79,35 @@ class ServiceCaseTests(TestCase):
         self.assertEqual(metrics["mean_days"],9)
         self.assertEqual(self.client.get(self.api+"?reminder_from=2026-12-01&archive=false").json()["count"],0)
 
+    def test_c3_pooled_feedback_uses_valid_answers_before_pagination(self,clock):
+        self.login_as(self.reader)
+        first = self.create().json()
+        self.assertEqual(self.change(first,feedback="satisfied").status_code,200)
+        self.assertEqual(self.create(kind="request",category="Test").status_code,201)
+        url = self.api + "?date_from=2026-12-01&date_to=2026-12-01&page_size=1"
+        metrics = self.client.get(url).json()["metrics"]
+        self.assertEqual({key:metrics[key] for key in ("total","responses","positive","csat","response_rate")},
+                         dict(total=2,responses=1,positive=1,csat=100,response_rate=50))
+        self.assertIsNone(self.client.get(url+"&kind=request").json()["metrics"]["csat"])
+
+    def test_alert_counts_before_pagination(self,clock):
+        self.login_as(self.reader)
+        for day in ("05", "06", "13", "14"):
+            self.create(received="2026-12-"+day)
+        self.create(reminder="2026-12-20")
+        row = self.create(reminder="2026-12-20").json()
+        self.change(row,status="resolved",responded="2026-12-20",response="Test")
+        self.create(priority="low")
+        url = self.api+"?priority=high&page_size=1&alert=watch"
+        data = self.client.get(url).json()
+        self.assertEqual(data["by_alert"],dict(normal=1,watch=2,escalate=1,closed=1,overdue=1))
+        self.assertEqual(data["count"],2)
+        self.assertEqual(data["metrics"]["total"],2)
+        self.assertEqual([row["alert"] for row in data["results"]],["watch"])
+        self.assertEqual(self.client.get(self.api+"?alert=invalid").status_code,400)
+        self.login_as(self.other)
+        self.assertEqual(self.client.get(url).json()["by_alert"],{})
+
     def test_link_once_without_copying_feedback(self,clock):
         self.login_as(self.reader)
         row=self.create(kind="request",category="Test",benefit="Test").json()

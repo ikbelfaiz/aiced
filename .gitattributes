@@ -1,3 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 *.sh text eol=lf
+
+# Private source material must stay out of source archives.
+docs/AICED export-ignore
+docs/Compléments_de_données export-ignore

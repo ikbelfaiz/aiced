@@ -33,6 +33,34 @@ async function agendaFor(page: Page, day: string, search: string) {
   return page.getByRole('region', { name: 'Relances de la période' });
 }
 
+test('Prospect shortcuts persist call, email and visit on the same record', async ({page})=>{
+  const name='SYNTHETIQUE B17 '+Date.now();
+  await createParty(page,true,name);
+  await page.getByLabel('Rechercher un prospect').fill(name);
+  const row=page.getByRole('row').filter({hasText:name});
+  const dialog=page.getByRole('dialog');
+  for(const [label,kind,summary] of [['Appel','call','Résumé de l’appel'],['E-mail','email','Résumé de l’e-mail'],['Visite','visit','Rapport de visite']]){
+    await row.getByRole('link',{name:label,exact:true}).click();
+    await expect(dialog.getByLabel('Type d’interaction')).toHaveValue(kind);
+    await dialog.getByLabel('Objet',{exact:true}).fill(label+' '+name);
+    await dialog.getByLabel(summary,{exact:true}).fill('Test synthétique');
+    await dialog.getByLabel('Date et heure de l’interaction réalisée').fill('2025-01-03T10:00');
+    if(kind==='visit'){
+      await dialog.getByLabel('Lieu de la visite').fill('Site test');
+      await dialog.getByLabel('Objectif de la visite').fill('Suivi');
+      await dialog.getByLabel('Résultat de la visite').fill('Terminé');
+    }
+    await save(page);
+    await expect(page.getByText(label+' '+name,{exact:true})).toBeVisible();
+    await page.goBack();
+    await expect(row).toBeVisible();
+  }
+  await row.getByRole('link',{name:'TEST '+name}).click();
+  const id=new URL(page.url()).pathname.split('/').pop();
+  const all=await page.request.get('/api/clients/'+id+'/interactions/');
+  expect((await all.json()).results.map((i:{kind:string})=>i.kind).sort()).toEqual(['call','email','visit']);
+});
+
 test('Qualified prospect → visit → opportunity loss cancels only its linked objective', async ({ page }) => {
   const name = 'SYNTHETIQUE B13 P ' + Date.now();
   const project = 'Projet ' + name;

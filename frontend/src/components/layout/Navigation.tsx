@@ -101,7 +101,7 @@ export function useSections() {
       { label: "KPI direction DED", allowed: can("reports.view_global") },
       { label: "KPI collaborateurs" },
     ] },
-    { label: "Assistant IA", icon: Bot },
+    { label: "Assistant IA", icon: Bot, ...(import.meta.env.DEV && { path: "/assistant-ia", allowed: clients }) },
     { label: "Gestion des données", icon: Database, path: "/gestion-donnees",
       allowed: can("imports.view") && can("clients.view_financial") },
     { label: "Intelligence commerciale", icon: Lightbulb, allowed: clients,

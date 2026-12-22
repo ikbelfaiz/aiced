@@ -35,7 +35,8 @@ try:
     with db() as c:
         assert c.execute("SELECT count(*) FROM public.audit_auditevent a JOIN public.audit_auditoutbox o ON o.event_id=a.id WHERE a.target_id=%s AND a.action='clients.appointments_saved'",[ident]).fetchone()[0]==2
         columns=c.execute("SELECT ccu.table_name FROM information_schema.constraint_column_usage ccu JOIN information_schema.table_constraints tc ON tc.constraint_name=ccu.constraint_name AND tc.constraint_schema=ccu.constraint_schema WHERE tc.table_schema='public' AND tc.table_name='clients_appointment' AND tc.constraint_type='FOREIGN KEY'").fetchall()
-        assert {row[0] for row in columns}=={'iam_consumer_actorref','iam_consumer_organizationref'}
+        # Client migration 0018 adds the optional CRM party alongside the two IAM references.
+        assert sorted(row[0] for row in columns)==['clients_party','iam_consumer_actorref','iam_consumer_organizationref']
     checks.append('Simultaneous PATCH: one version increment/commit, one 409, exactly two journal/outbox pairs including create; only Client reference FKs')
     for name in ['iam','commercial','integration']:
         with db(name) as c:

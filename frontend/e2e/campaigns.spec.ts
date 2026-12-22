@@ -30,10 +30,25 @@ test('Linked actions respect the campaign lifecycle and preserve history',async(
   await page.getByText('Voir les actions').click();
   await page.getByText('Démarrer',{exact:true}).click();
   await save();
+  const tracking=process.env.AICED_E2E_MILESTONES;
+  if(tracking==='1'){
+    for(const title of ['Enregistrer le contact','Enregistrer la réponse']){
+      await page.getByRole('button',{name:title}).click();
+      await save();
+    }
+    await expect(page.getByText('Réponse enregistrée',{exact:true})).toBeVisible();
+  } else if(tracking==='0'){
+    await expect(page.getByRole('button',{name:'Enregistrer le contact'})).toHaveCount(0);
+    const tasks=await (await page.request.get('/api/campaigns/?kind=action&parent_id='+plan.id)).json();
+    const row=tasks.results[0];
+    expect(row.can_track).toBe(false);
+    expect((await page.request.patch('/api/campaigns/'+row.id+'/',{headers,
+      data:{version:row.version,milestone:'contact'}})).status()).toBe(403);
+  }
   await page.getByText('Terminer',{exact:true}).click();
   await dialog.getByLabel('Bilan').fill('Tâche terminée');
   await save();
-  await page.getByText('Historique (3)').click();
+  await page.getByText(tracking==='1'?'Historique (5)':'Historique (3)').click();
   await expect(page.getByText(/Tâche terminée/)).toBeVisible();
   await page.goto(url);
   await expect(page.getByText(/1 terminée/)).toBeVisible();

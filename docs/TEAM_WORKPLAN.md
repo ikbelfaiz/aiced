@@ -6,6 +6,8 @@ Use the [ownership map](DOMAIN_OWNERSHIP.md), [proposed contracts](API_CONTRACTS
 
 ## Start independently
 
+Both developers use the [team proposal register](TEAM_PROPOSALS.md) under D-010 and D-011 only after documenting client answers and suggestions for the specific gap. Record the choice and acceptance case before implementing it. Share changes affecting both domains through a small shared PR.
+
 ### A01 · Financial data and compliance developer
 
 Branch `feature/a-scope-baseline` · Q27 · Start in `backend/identity/tests.py` and inspect `backend/identity/policies.py`.

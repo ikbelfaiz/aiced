@@ -36,6 +36,97 @@ async function mockSession(page: Page, grants = permissions) {
   });
 }
 
+test("Prospect shortcuts preselect each interaction and preserve the search", async ({page}) => {
+  await mockSession(page, [...permissions, "interactions.manage"]);
+  await page.goto("/prospects?recherche=Contact");
+  for (const [label, kind] of [["Appel","call"], ["E-mail","email"], ["Visite","visit"]]) {
+    await page.getByRole("row").getByRole("link", {name:label, exact:true}).click();
+    await expect(page.getByRole("dialog").getByLabel("Type d’interaction")).toHaveValue(kind);
+    await expect(page).not.toHaveURL(/nouvelle=/);
+    await page.keyboard.press("Escape");
+    await page.goBack();
+    await expect(page).toHaveURL(/prospects\?recherche=Contact/);
+    await expect(page.getByLabel("Rechercher un prospect", {exact:true})).toHaveValue("Contact");
+  }
+});
+
+test("Prospect shortcuts require write access even on direct entry", async ({page}) => {
+  await mockSession(page);
+  await page.goto("/prospects");
+  await expect(page.getByText(prospect.display_name)).toBeVisible();
+  await expect(page.getByRole("row").getByRole("link", {name:/^(Appel|E-mail|Visite)$/})).toHaveCount(0);
+  await page.goto("/clients/test-1?onglet=interactions&nouvelle=call");
+  await expect(page.getByRole("heading", {name:"Historique des interactions"})).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("Campaign milestones use versioned confirmations without changing status", async ({page}) => {
+  await mockSession(page, [...permissions, "opportunities.manage"]);
+  const history: {event:string;actor:string;at:string;reason:string}[] = [];
+  await page.route("**/api/auth/csrf/", route=>route.fulfill({json:{csrfToken:"synthetic"}}));
+  await page.route("**/api/campaigns/**", route=>{
+    const request = route.request();
+    if (request.url().endsWith("/context/"))
+      return route.fulfill({json:{organizations:[],business_timezone:"Africa/Tunis"}});
+    if (request.method()==="PATCH") {
+      const expected=history.length===0?"contact":"response";
+      expect(request.postDataJSON()).toEqual({version:history.length+1,milestone:expected});
+      history.push({event:expected,at:"2026-12-22T10:00:00Z",actor:"test",reason:""});
+      return route.fulfill({json:{}});
+    }
+    return route.fulfill({json:{count:1,totals:{planned:0,ongoing:1,completed:0,cancelled:0},
+      results:[{id:"t1",kind:"action",name:"Test",parent_id:"p1",status:"ongoing",category:"call",
+        can_edit:true,can_track:true,version:history.length+1,history}]}});
+  });
+  await page.goto("/actions");
+  for (const name of ["Enregistrer le contact","Enregistrer la réponse"]) {
+    await page.getByRole("button",{name}).click();
+    await page.getByRole("dialog").getByRole("button",{name:"Enregistrer",exact:true}).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await expect(page.getByText("Réponse enregistrée",{exact:true})).toBeVisible();
+  await expect(page.locator(".campaign-status")).toHaveText("En cours");
+  await expect(page.getByRole("button",{name:/Enregistrer (le contact|la réponse)/})).toHaveCount(0);
+});
+
+test("Scoped case alerts keep totals visible and reset pagination", async ({page}) => {
+  await mockSession(page);
+  await page.route("**/api/clients/cases/**", route=>{
+    const q=new URL(route.request().url()).searchParams;
+    return route.fulfill({json:{count:q.has("alert")?1:4,results:[],organizations:[],
+      by_alert:{normal:3,overdue:1},business_date:"2026-12-22",
+      metrics:{responses:0,response_rate:0,csat:null,mean_days:null,resolution_rate:0,
+        realization_rate:null,by_status:{},by_priority:{}}}});
+  });
+  await page.goto("/reclamations?priority=high&page=2");
+  const group=page.getByRole("group",{name:"Alertes de suivi"});
+  await group.getByRole("button",{name:"Relance en retard (1)"}).click();
+  await expect(page).toHaveURL(/priority=high&alert=overdue$/);
+  await expect(group.getByRole("button",{name:"Tous les dossiers (4)"})).toBeVisible();
+  await expect(page.getByText("Dossiers avec avis · 0 avis")).toBeVisible();
+  await group.getByRole("button",{name:"Tous les dossiers (4)"}).click();
+  await expect(page).toHaveURL(/priority=high$/);
+});
+
+test("Intelligence opens scoped worklists and filters visit history", async ({page}) => {
+  await mockSession(page,[...permissions,"clients.view_financial"]);
+  await page.route("**/api/clients/renewals/**",route=>route.fulfill({json:{
+    count:0,results:[],cohort:{due:5,renewed:2,rate:40},business_date:"2026-12-22"}}));
+  await page.goto("/intelligence-commerciale/fidelisation");
+  const due=page.waitForRequest(r=>r.url().includes("/api/clients/renewals/") && r.url().includes("due_only=true"));
+  await page.getByRole("link",{name:"Voir les échéances ouvertes"}).click();
+  await due;
+  await expect(page.getByText(/2 renouvelé.*sur 5/)).toBeVisible();
+  await page.goto("/intelligence-commerciale/documents");
+  await page.getByLabel("Client ou objet").fill("Test & visite");
+  await page.getByRole("button",{name:"Rechercher les visites"}).click();
+  await expect(page.getByLabel("Type d’interaction",{exact:true})).toHaveValue("visit");
+  await expect(page.locator("#history-search")).toHaveValue("Test & visite");
+  await page.goto("/intelligence-commerciale/recommandations");
+  await expect(page.getByRole("link",{name:"Relances des réclamations"})).toHaveAttribute("href","/reclamations?registre=complaint&alert=overdue");
+  await expect(page.getByRole("link",{name:"Relances des prospects"})).toHaveAttribute("href",/task_state=late/);
+});
+
 test("Commercial records keep actions in view and filters survive reload", async ({page}) => {
   await mockSession(page);
   const pager = {count: 1, previous: null, next: null};
@@ -243,6 +334,30 @@ test("Restricted users see only permitted tabs and no unavailable module links",
   await expect(page).toHaveURL(/tableau-de-bord$/);
 });
 
+test("Assistant guide only loads access and session for a limited role", async ({ page }) => {
+  await mockSession(page, ["clients.view"]);
+  const api = new Set<string>();
+  page.on("request", req => {
+    const path = new URL(req.url()).pathname;
+    if (path.startsWith("/api/")) api.add(path);
+  });
+  await page.goto("/assistant-ia");
+  await expect(page.getByRole("heading", { name: "Assistant IA" })).toBeVisible();
+  const guide = page.getByRole("region", { name: "Guide local" });
+  await expect(guide.locator("summary")).toHaveCount(1);
+  await guide.locator("summary").click();
+  await expect(guide.locator("details a")).toHaveAttribute("href", "/clients");
+  expect([...api].sort()).toEqual(["/api/auth/access/", "/api/session/"]);
+});
+
+test("Mobile guide offers authorized renewal navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockSession(page, ["clients.view", "clients.view_financial"]);
+  await page.goto("/assistant-ia");
+  await page.getByText("Quels engagements arrivent à échéance ?").click();
+  await expect(page.locator("details[open] a")).toHaveAttribute("href", /renouvellements/);
+});
+
 const intelligence = [
   ["Fidélisation", "/intelligence-commerciale/fidelisation"],
   ["Documents intelligents", "/intelligence-commerciale/documents"],
@@ -251,6 +366,8 @@ const intelligence = [
 
 test("Intelligence requires client access on every direct route", async ({ page }) => {
   await mockSession(page, ["imports.view", "opportunities.view"]);
+  await page.goto("/assistant-ia");
+  await expect(page.getByRole("heading", { name: "Accès non autorisé" })).toBeVisible();
   for (const [, path] of intelligence) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Accès non autorisé" })).toBeVisible();

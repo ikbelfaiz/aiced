@@ -16,6 +16,7 @@ class CampaignInput(StrictSerializer):
     parent_id=serializers.UUIDField(required=False)
     category=serializers.CharField(max_length=100,required=False)
     objective=serializers.CharField(max_length=500,required=False)
+    milestone=serializers.ChoiceField(choices=["contact","response"],required=False)
     transition=serializers.ChoiceField(choices=["start","complete","cancel"],required=False)
     reason=serializers.CharField(max_length=500,required=False)
     organization_id=serializers.UUIDField(help_text='Organisation à la création uniquement ; immuable ensuite.')
@@ -48,6 +49,7 @@ class CampaignOutput(serializers.Serializer):
     created_at=serializers.DateTimeField()
     updated_at=serializers.DateTimeField()
     can_edit=serializers.BooleanField()
+    can_track=serializers.BooleanField(default=False)
 
 
 class CampaignFilters(serializers.Serializer):

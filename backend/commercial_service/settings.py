@@ -74,3 +74,4 @@ try:ZoneInfo(COMMERCIAL_TIME_ZONE)
 except (ValueError,ZoneInfoNotFoundError) as error:
     raise ImproperlyConfigured('Invalid Commercial business timezone') from error
 TIME_ZONE=COMMERCIAL_TIME_ZONE
+CAMPAIGN_MILESTONES = os.environ.get("AICED_CAMPAIGN_MILESTONES") == "1"

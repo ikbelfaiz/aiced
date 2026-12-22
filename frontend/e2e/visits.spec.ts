@@ -43,12 +43,30 @@ test('Unscheduled visit, revision, opportunity, follow-up and scheduled report',
   await expect(page.getByText('Texte test').first()).toBeVisible();
   await page.getByText('Créer une opportunité depuis la visite').click();
   await expect(dialog.getByLabel('Intitulé')).toHaveValue('Projet test');
-  await save();
+  // Lose the HTTP response only after the real gateway has committed.
+  async function retryCommitted(path:string) {
+    let originalId = '';
+    await page.route('**'+path, async route=>{
+      const result = await route.fetch();
+      expect(result.status()).toBe(201);
+      originalId = (await result.json()).id;
+      await route.abort('failed');
+    }, {times:1});
+    await dialog.getByRole('button',{name:'Enregistrer',exact:true}).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    expect(originalId).toBeTruthy();
+    const repeated = page.waitForResponse(r=>r.url().endsWith(path)&&r.request().method()==='POST');
+    await save();
+    const response = await repeated;
+    expect(response.status()).toBe(201);
+    expect((await response.json()).id).toBe(originalId);
+  }
+  await retryCommitted('/api/clients/'+party_id+'/opportunities/');
   await page.getByText('Planifier un appel de suivi').click();
   await expect(dialog.getByLabel('Date du suivi')).toHaveValue('2031-03-04');
   await dialog.getByLabel('Heure de début').fill('10:00');
   await dialog.getByLabel('Heure de fin').fill('11:00');
-  await save();
+  await retryCommitted('/api/agenda/');
   const searchAgenda = page.getByLabel('Rechercher dans l’agenda');
   await expect(page).toHaveURL(/day=2031-03-04/);
   await searchAgenda.fill(callTitle);
