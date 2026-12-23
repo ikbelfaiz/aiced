@@ -93,6 +93,16 @@ class SecurityTests(SecurityFixtures, TestCase):
         self.assertEqual(self.client.get(f'/api/clients/{self.same_org_hidden.pk}/accounts/').status_code, 404)
         self.assertEqual(self.client.get(f'/api/clients/{self.other_org_hidden.pk}/accounts/').status_code, 404)
 
+    def test_expired_financial_grant_does_not_expose_accounts(self):
+        self.login_as(self.reader)
+        RoleAssignment.objects.create(
+            membership=self.reader_m,
+            role=self.finance_role,
+            scope='organization',
+            expires_at=timezone.now() - timedelta(seconds=1),
+        )
+        self.assertEqual(self.client.get(f'/api/clients/{self.own.pk}/accounts/').status_code, 403)
+
     def test_source_owned_accounts_are_read_only(self):
         self.login_as(self.manager)
         url = f'/api/clients/{self.own.pk}/accounts/'
