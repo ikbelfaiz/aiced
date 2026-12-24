@@ -1,6 +1,6 @@
 # Two-developer work plan
 
-Read [the canonical requirements](AICED_REQUIREMENTS.md) first. The team chose full-stack domain ownership in [D-008](DECISIONS.md). A and B are working labels until the developers choose sides. Each owns design, backend, migrations, French UI, tests and documentation for their features.
+Read [the canonical requirements](AICED_REQUIREMENTS.md) first. Under [D-008 and D-009](DECISIONS.md), Balsem owns domain A and Ikbel owns domain B. Each owns design, backend, migrations, French UI, tests and documentation for their features.
 
 Use the [ownership map](DOMAIN_OWNERSHIP.md), [proposed contracts](API_CONTRACTS.md) and [development workflow](DEVELOPMENT_WORKFLOW.md) alongside the [audit and release gates](IMPLEMENTATION_STATUS.md).
 
@@ -11,6 +11,17 @@ Use the [ownership map](DOMAIN_OWNERSHIP.md), [proposed contracts](API_CONTRACTS
 Branch `feature/a-scope-baseline` · Q27 · Start in `backend/identity/tests.py` and inspect `backend/identity/policies.py`.
 
 Inventory current assigned and organization grants and add synthetic regression cases for inactive and revoked assignments, cross-organization access and technical users without financial grants. Document gaps in team and case scopes. Keep existing permissions unchanged. The first PR is ready when it reports observed behavior and test results, with no new privileges, endpoints or migration. It needs no CRM changes.
+
+### Q27 · Multi-user access and manager supervision — Balsem (A), P0
+
+Balsem owns this work from audit through acceptance, including changes inside CRM modules. Start with A01. Coordinate shared files and migration order with Ikbel.
+
+1. Inventory who can read, create, change, assign, reassign and export each record. Distinguish creator, current assignee and manager. Document gaps against Q27 and [C1](API_CONTRACTS.md).
+2. Implement approved personal, portfolio, case, team, department and organization scopes. Apply the same server checks to lists, searches, totals, details, writes, exports and direct links. Managers supervise only their authorized scope. Sensitive fields retain separate permissions.
+3. Deliver manager assignment, delegation, reassignment and team supervision across clients, prospects, opportunities, interactions, follow-ups, Agenda, renewals, campaigns, actions and service cases. Preserve original authorship and audit who changed each assignment and when.
+4. Test with synthetic agents in two teams, managers, direction, compliance, IT and another organization. Verify allowed and denied operations, access after revocation or transfer, unchanged history and consistent totals. Record results and remaining gaps in [implementation status](IMPLEMENTATION_STATUS.md).
+
+Confirm manager read versus edit rights, creator access after transfer and treatment of pending work before enabling those rules. Keep existing restrictions until confirmed.
 
 ### B01 · CRM and commercial developer
 

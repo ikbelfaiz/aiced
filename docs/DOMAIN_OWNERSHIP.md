@@ -6,6 +6,7 @@ Primary ownership identifies who coordinates shared changes. Existing service an
 
 | Area | Primary | Current paths and responsibilities |
 |---|---|---|
+| Q27 multi-user access and manager workflows | A · Balsem | Own the [full work package](TEAM_WORKPLAN.md#q27--multi-user-access-and-manager-supervision--balsem-a-p0), including CRM authorization changes, assignment and transfer UI, team Agenda, audit and isolation tests. B retains ordinary CRM features and coordinates shared edits. |
 | Access, audit and infrastructure | A | `backend/identity/`, `backend/iam_consumer/`, `backend/audit/`, `compose.yaml`, `.github/workflows/ci.yml`. B enforces these policies on every B endpoint. |
 | Imports, source identity, reconciliation and finance | A | `backend/ingestion/`, `backend/integration_store/`, `backend/clients/operational_imports.py`, `frontend/src/features/imports/`. Preserve external identifiers and financial truth separately from editable fields. |
 | Metrics, segmentation and compliance | A | `backend/clients/reporting.py`, `backend/clients/managerial_reporting.py`, `backend/clients/segmentation.py`, `frontend/src/features/dashboard/`, `frontend/src/features/reporting/`. Own financial calculations, risk rules and dashboard composition. |
